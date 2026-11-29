@@ -33,22 +33,21 @@ Not on npm yet. Either of these works.
 **Prebuilt tarball from the Release** (no build step):
 
 ```sh
-dsh plugin --profile <profile> add \
-  https://github.com/king78big/dsh-clash-online/releases/latest/download/dsh-clash-online.tgz
+dsh plugin --profile web add -w "https://github.com/king78big/dsh-clash-online/releases/latest/download/dsh-clash-online.tgz"
 ```
 
 **From source:**
 
 ```sh
-dsh plugin --profile <profile> add github:king78big/dsh-clash-online
+dsh plugin --profile web add github:king78big/dsh-clash-online
 ```
 
-On DSH Desktop, use **Plugins → Add plugin** with the same address: the CLI installs into `profiles/web`, which the desktop app does not read.
+Substitute your own profile name for `web`. On DSH Desktop it is easier to use **Plugins → Add plugin** with the same address.
 
 Local development against a checkout:
 
 ```sh
-dsh plugin --profile <profile> add link:/absolute/path/to/dsh-clash-online
+dsh plugin --profile web add link:/absolute/path/to/dsh-clash-online
 ```
 
 The sidebar entry appears under **代理 / Proxy** once it loads.
