@@ -28,18 +28,30 @@ The second channel is easy to miss, and it is the only reason "the proxy is on b
 
 ## Install
 
+Not on npm yet. Either of these works.
+
+**Prebuilt tarball from the Release** (no build step):
+
 ```sh
-# inside a DSH profile directory
-pnpm add dsh-clash-online
+dsh plugin --profile <profile> add \
+  https://github.com/king78big/dsh-clash-online/releases/latest/download/dsh-clash-online.tgz
 ```
 
-Then add it to the profile patch, or enable it from the plugin list. The sidebar entry appears under **代理 / Proxy**.
+**From source:**
+
+```sh
+dsh plugin --profile <profile> add github:king78big/dsh-clash-online
+```
+
+On DSH Desktop, use **Plugins → Add plugin** with the same address: the CLI installs into `profiles/web`, which the desktop app does not read.
 
 Local development against a checkout:
 
 ```sh
-pnpm add link:/absolute/path/to/dsh-clash-online
+dsh plugin --profile <profile> add link:/absolute/path/to/dsh-clash-online
 ```
+
+The sidebar entry appears under **代理 / Proxy** once it loads.
 
 ## Usage
 
