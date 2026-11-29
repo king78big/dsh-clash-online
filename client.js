@@ -17,7 +17,7 @@
 
 /* eslint-disable */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-proxy',
+  id: 'dsh-clash-online',
   factory(require) {
     const React = require('react')
     const h = React.createElement
