@@ -1,17 +1,16 @@
 /**
- * dsh-proxy — host half.
+ * dsh-proxy —— 主机侧。
  *
- * The plugin exists for one purpose: keep DeepSeek Harness connected when the
- * direct route to the internet does not work. It reaches that goal in two ways
- * and then routes the harness through whichever one is up:
+ * 这个插件只为一件事存在：当直连网络不通时，让 DeepSeek Harness 依然连得上。
+ * 它用两条路达到这个目的，再把 harness 接到当下活着的那一条上：
  *
- *   1. attach to a Clash-family client the user already runs, read-only,
- *   2. run a private Mihomo kernel owned by this plugin,
- *   3. send the harness' own outbound requests through the chosen proxy.
+ *   1. 接入用户已经在跑的 Clash 系客户端（只读），
+ *   2. 由插件自己拉起一个私有的 Mihomo 内核，
+ *   3. 把 harness 自己的出站请求送进选中的代理。
  *
- * The Host half owns every process, file, and socket. The browser half renders
- * the desktop panel and talks to this half over same-origin routes under
- * `/dsh-proxy/api`, which the harness web server already serves to the page.
+ * 主机侧掌管所有进程、文件和套接字。浏览器侧只负责渲染面板，并通过
+ * `/dsh-proxy/api` 下的同源路由与这一侧通信 —— 这条前缀 harness 的 web
+ * 服务器本来就会提供给页面。
  */
 
 import { Facade } from './lib/facade.js'
@@ -19,7 +18,7 @@ import { Store } from './lib/store.js'
 
 export const name = 'dsh-proxy'
 
-/** The one place the API routes live; the browser half imports nothing, it just uses this prefix. */
+/** API 路由只在这一个地方声明；浏览器侧不 import 任何东西，只用这条前缀。 */
 const API_PREFIX = '/dsh-proxy/api/'
 
 const MAX_BODY = 1024 * 1024
@@ -27,11 +26,10 @@ const MAX_BODY = 1024 * 1024
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx
  *
- * `webServer` is an optional service (a headless run has none), so it is
- * acquired with a runtime `ctx.inject` — the same pattern the theme, engram and
- * market plugins use — rather than declared as a hard dependency. Every route,
- * process, and file this plugin owns lives inside that injected context, so it
- * is torn down together with the server's own lifetime.
+ * `webServer` 是可选服务（无头运行时没有），所以用运行期 `ctx.inject` 取得
+ * —— 主题、engram、市场这几个插件都是这么做的 —— 而不是把它声明成硬依赖。
+ * 本插件占用的每条路由、每个进程、每个文件都活在这个注入上下文里，因此会
+ * 随服务器自身的生命周期一起拆除。
  */
 export function apply(ctx, config = {}) {
   if (typeof ctx.inject !== 'function') return
@@ -41,8 +39,8 @@ export function apply(ctx, config = {}) {
     const facade = new Facade(store)
     hostCtx.logger?.info?.('dsh-proxy: data directory %s', store.paths.base)
 
-    // The kernel may have been running when the host last closed. Recover it
-    // only when the user had it started, never optimistically.
+    // // 上次关宿主时内核可能还开着。只在用户确实启动过时才恢复，
+    // // 绝不做乐观恢复。
     hostCtx.effect(() => {
       let cancelled = false
       void (async () => {
@@ -51,29 +49,29 @@ export function apply(ctx, config = {}) {
           if (cancelled) return
           const recovered = await facade.kernel.recover().catch(() => ({ recovered: false }))
           if (recovered.recovered) hostCtx.logger?.info?.('dsh-proxy: kernel restored')
-          // The routing switch is only restored when the kernel it pointed at is
-          // back up; `reconcile` refuses to install a route to a dead port.
+          // // 只有当它指向的内核重新活过来之后，才恢复路由开关；
+          // // `reconcile` 拒绝把路由装到一个已经死掉的端口上。
           if (cancelled) return
           if (store.get().dsh.enabled === true) {
             await facade.dsh.enable({}).catch((error) => {
               hostCtx.logger?.warn?.('dsh-proxy: could not restore the harness route: %s', error.message)
-              // The harness could not be routed, so the Windows setting this
-              // plugin wrote would otherwise keep pointing the sidebar browser at
-              // a port that is no longer listening.
+              // // harness 没能接管成功，否则本插件写下的那个 Windows 设置
+              // // 会让侧边栏浏览器一直指着一个
+              // // 已经没人监听的端口。
               try {
                 facade.dshRestoreBrowser()
               } catch {
-                // Restoring the user's own setting is best effort.
+                // // 还原用户自己的设置是尽力而为。
               }
             })
           } else {
-            // Nothing was routed, so a leftover snapshot means the last run ended
-            // without restoring it; put the user's own setting back.
+            // // 什么都没接管成功，却还留着快照，说明上次运行没能把它还原；
+            // // 这里把用户自己的设置放回去。
             facade.dshRestoreBrowser()
           }
         } catch (error) {
-          // Startup recovery runs on its own; an unhandled rejection here would
-          // end the host process, so everything it can raise is contained.
+          // // 启动恢复是独立跑的，这里冒出的未处理 rejection 会把宿主
+          // // 进程带走，所以它可能抛出的东西全部被兜住。
           hostCtx.logger?.warn?.('dsh-proxy: startup recovery stopped: %s', error && error.message ? error.message : error)
         }
       })()
@@ -89,21 +87,21 @@ export function apply(ctx, config = {}) {
       return dispose
     }
 
-    // One effect owns every route and every process, so a failing registration
-    // cannot leave half of them behind. The prefix is registered without a
-    // trailing slash, exactly like the theme plugin's `/theme-font` route.
+    // // 一个 effect 掌管全部路由和全部进程，所以注册失败时
+    // // 不会只留下其中一半。前缀注册时不带结尾斜杠，
+    // // 和主题插件那条 `/theme-font` 路由完全一样。
     hostCtx.effect(() => {
       register({
         kind: 'prefix',
         path: '/dsh-proxy/api',
         handler: (request, response) => {
           handleApi(request, response, facade).catch((error) => {
-            // A response that is already gone must not become an unhandled
-            // rejection, which would take the host process down.
+            // // 已经发不出去的响应不能变成未处理的
+            // // rejection，那会把宿主进程带走。
             try {
               sendJson(response, 500, { error: error && error.message ? error.message : 'internal error' })
             } catch {
-              // The client disconnected before the error could be reported.
+              // // 客户端在错误能报出去之前就断开了。
             }
           })
         },
@@ -113,11 +111,11 @@ export function apply(ctx, config = {}) {
           try {
             dispose()
           } catch {
-            // The route is already gone.
+            // // 路由已经不在了。
           }
         }
-        // Unloading this plugin must never take the host down with it, so the
-        // teardown promise is settled here instead of being left to reject.
+        // // 卸载本插件绝不能把宿主一起带走，所以这里把 teardown 的
+        // // promise 就地结算掉，而不是留着它 reject。
         Promise.resolve()
           .then(() => facade.dispose())
           .catch(() => {})
@@ -134,9 +132,9 @@ async function handleApi(request, response, facade) {
 
   if (route === 'health') return sendJson(response, 200, { ok: true, plugin: 'dsh-proxy' })
 
-  // A state change must come from the page this harness serves: the custom
-  // header cannot be set cross-origin without a preflight, and the Origin,
-  // when present, must match Host.
+  // // 状态变更必须来自本 harness 提供的那个页面：自定义头
+  // // 跨源是设不上去的（会触发预检），而且 Origin 存在时
+  // // 必须和 Host 一致。
   const mutating = request.method !== 'GET' && request.method !== 'HEAD'
   if (mutating) {
     if (String(request.headers['x-dsh-proxy'] || '') !== '1') {
@@ -240,7 +238,7 @@ async function handleApi(request, response, facade) {
       case 'kernel/status':
         return sendJson(response, 200, await facade.kernel.status())
 
-      // Routing the harness' own traffic. This is the switch the panel exists for.
+      // // 接管 harness 自己的流量。面板存在的意义就是这个开关。
       case 'dsh/enable':
         if (!mutating) return sendJson(response, 405, { error: 'use POST' })
         return sendJson(response, 200, await facade.dshEnable(input))
