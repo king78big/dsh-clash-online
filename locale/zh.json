@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "代理控制台",
+    "description": "接入正在运行的 Clash 系客户端、运行内置 Mihomo 内核，或用浏览器管理两者。"
+  }
+}
