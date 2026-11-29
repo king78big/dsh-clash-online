@@ -1,0 +1,10 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# local scratch
+_probe*.mjs
+_*test*.mjs
+_*.ps1
+_*.png
