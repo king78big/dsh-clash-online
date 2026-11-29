@@ -28,18 +28,30 @@ DeepSeek Harness 访问网络走的是两条**完全独立**的通道，只接�
 
 ## 安装
 
+还没发到 npm，用下面两种方式之一装。
+
+**从 Release 的预构建包装**（不需要构建步骤）：
+
 ```sh
-# 在某个 DSH profile 目录里
-pnpm add dsh-clash-online
+dsh plugin --profile <profile> add \
+  https://github.com/king78big/dsh-clash-online/releases/latest/download/dsh-clash-online.tgz
 ```
 
-然后把它加进 profile 的 patch，或者直接在插件列表里启用。侧边栏会出现 **代理** 入口。
+**从源码装：**
+
+```sh
+dsh plugin --profile <profile> add github:king78big/dsh-clash-online
+```
+
+桌面版 DSH 请用界面里的 **插件 → 添加插件** 填上面同一个地址——命令行装进的是 `profiles/web`，不是桌面版用的 profile。
 
 本地开发时链接自己的源码目录：
 
 ```sh
-pnpm add link:/绝对路径/dsh-clash-online
+dsh plugin --profile <profile> add link:/绝对路径/dsh-clash-online
 ```
+
+装好后侧边栏出现 **代理** 入口。
 
 ## 使用
 
