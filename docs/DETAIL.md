@@ -1,0 +1,162 @@
+# dsh-proxy — 技术实现细节
+
+## 目的
+
+DSH 的所有出站流量分两条完全独立的通道。插件的价值就是把两条都接管：
+
+| 通道 | 实体 | 由谁控制 | 接管方式 |
+| --- | --- | --- | --- |
+| Node / undici | DSH 内部所有 `fetch`、模型请求、HTTP MCP | `@deepseek-ai/dsh-http-proxy` 的全局 dispatcher | 运行期重装 dispatcher |
+| Chromium | 右侧栏内置浏览器（`<webview>`） | Electron 主进程的独立 session | 改 Windows 系统代理 |
+
+第二条容易被忽略，但它是「明明开了代理，浏览器还是打不开」的唯一原因。
+
+## 架构
+
+```
+┌──────────────────────────── DeepSeek Harness ────────────────────────────┐
+│ 浏览器半 client.js                                                        │
+│   ├─ sidebar.panellist 入口 + main 面板 (key='dsh-proxy')                  │
+│   └─ fetch('/dsh-proxy/api/...') 同源 JSON RPC                            │
+│                                    │ webServer prefix 路由                │
+│ 主机半 index.js → facade ──────────┴──────────────                        │
+│   ├─ AttachBackend ── ClashApi(HTTP / 命名管道) ─► 用户已开的客户端        │
+│   ├─ KernelBackend ── spawn mihomo ── ClashApi(127.0.0.1:9090)            │
+│   ├─ DshRoute      ── undici dispatcher 热切换                            │
+│   ├─ SystemProxy   ── WinINET 注册表 blob + InternetSetOption             │
+│   └─ Store         ── JSON 持久化 (settings.json / secrets.json 0600)     │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+## 通信机制
+
+- 浏览器半 ↔ 主机半：`ctx.webServer.register({ kind:'prefix', path:'/dsh-proxy/api', handler })`，client 用 `fetch('/dsh-proxy/api/...')`。prefix 路径不能带尾斜杠。
+- 变更类请求（非 GET/HEAD）必须带 `x-dsh-proxy:1` 头，且 `Origin`（若有）的 host 必须等于 `Host`，防 CSRF。
+- 不用 `harness.handle`（该通道仅 cordis host-runner 沙箱可用），统一走 webServer。
+
+## 数据持久化
+
+目录 `${DSH_HOME || ~/.dsh}/dsh-proxy/`：
+
+- `settings.json` — 非敏感配置（backend、端口、proxyMode、dsh.enabled、dsh.browser、delayTestUrl）
+- `secrets.json`（0600）— attach secret、kernel secret
+- `runtime.json` — 内核恢复标记
+- `system-proxy.json` — 接管浏览器前用户自己的 Windows 代理快照
+- `profiles/` — 导入的 YAML
+- `core/` — mihomo 内核二进制
+- `kernel/` — 内核实际加载的 config.yaml + geo 数据库
+- `logs/kernel.log`
+
+秘密永不进 `settings.json`；`view()` 只返回脱敏视图。
+
+## 模式一：接入现有客户端
+
+- `discovery.js` 并行探测：监听端口（`Get-NetTCPConnection` / netstat）、进程表、命名管道（`\\.\pipe\` 匹配 mihomo/clash/verge/flclash/party）、各客户端配置里的 `external-controller` 与 `secret`。
+- `ClashApi` 三种传输：`http`、`https`、`pipe`（手写 HTTP-over-named-pipe，`net.connect` + 自解 chunk）。
+- 只读获取信息；切节点 `PUT /proxies/:name`、切模式 `PATCH /configs`；`/traffic` 是 SSE，故速率由 `/connections` 累计值差分算。
+
+## 模式二：内置内核
+
+- 检测 `CORE_NAMES`（mihomo / clash-meta / clash / verge-mihomo），支持 `download-core` 从 GitHub 拉官方二进制。
+- `spawn(core, ['-d', <dir>, '-f', configPath])`；`buildConfig` 用 `clash-config.js` 对用户 YAML 做顶层键外科手术：覆盖 `mixed-port`、`mode`、`log-level`、`external-controller`、`secret`、`allow-lan:false`、`bind-address:127.0.0.1`，并把 `port`/`socks-port`/`redir-port`/`tproxy-port` 置空以避免与用户已有客户端抢端口。
+- 就绪轮询 `/version`（15s）；`recover()` 据 `runtime.json` 自动恢复。
+
+### 切配置必须真正重新加载
+
+`selectProfile()` 早期只写 settings 就返回，内核完全不知道 —— 面板显示「使用中」，节点列表却还是旧配置的。mihomo 只有收到 `PUT /configs?force=true {path}` 才会换配置，所以：
+
+```js
+// kernel.js
+async #applyProfile() {
+  if (!this.running) return { applied: false, error: '' }
+  const configPath = this.writeConfig()
+  await this.api().reload(configPath)   // 空 path 会让内核回退到启动文件，等于没换
+  this.groups = []                      // 丢弃缓存，强制重新拉分组
+  return { applied: true, error: '' }
+}
+```
+
+`clash-api.js` 的 `reload(path)` 拒绝空路径并只发 `{ path }`，不再发空 `payload`。
+
+### 刷新订阅不得偷走用户的选择
+
+`importSubscription()` 原本无论「新增」还是「刷新」都会切 profile，于是点「更新全部」会静默换掉用户手选的配置，订阅页和配置页永远互相打架。现在加 `activate` 开关：`updateSubscriptions()` 与订阅页的「更新」按钮都传 `activate:false`，只写文件不动选中项。
+
+## DSH 路由（Node 通道）
+
+- 目标模块 `@deepseek-ai/dsh-http-proxy/lib/index.js`，用 `importFirst()` 在多处候选路径里找（打包版在 `app.asar` 内，`existsSync` 看不见，所以逐条 `import()` 并保留失败原因作为诊断）。
+- 调 `installProxyFromEnvironment(env, log)`，它返回 disposer；装不上时回退到 `undici.ProxyAgent` + `setGlobalDispatcher`。
+- 只支持 HTTP 代理：DSH 会跳过 SOCKS URL 并回落到直连，与其静默失效不如明确拒绝。内核的 mixed-port 是 HTTP，符合要求。
+- 回环地址始终直连，避免把 DSH 自己的本地服务绕进代理。
+
+## 内置浏览器路由（Chromium 通道）
+
+这条路的探索过程值得记下来，因为几乎所有直觉答案都是错的：
+
+1. **`session.setProxy()`** — 最直接的方案，但内置浏览器由 Electron 主进程的 `DesktopBrowserGuests` 管理，partition 名是 `dsh-sidebar-browser-${randomUUID()}`，`configureSession()` 只挂 permission / download / webRequest 三个 handler，**没有任何代理接口**，也没暴露 IPC 给插件。主进程和 Host 半之间只有 `child_process` IPC，插件拿不到 `electron` 对象（`require('electron')` 直接 MODULE_NOT_FOUND）。
+2. **启动参数 `--proxy-server`** — `app.asar/lib/main.js` 里 grep `appendSwitch` / `commandLine` / `proxy-server` 全部零命中，没有可注入的入口。
+3. **WinINET 注册表** — 可行，但**只改顶层 `ProxyServer` 无效**。Chromium 只解析 `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings\Connections\DefaultConnectionSettings` 这个二进制 blob，顶层值它根本不看。
+
+blob 格式（小端）：
+
+```
+u32 version (70) · u32 change counter · u32 flags
+u32 len + ASCII  proxy server ("host:port")
+u32 len + ASCII  bypass list
+u32 len + ASCII  PAC URL
+补零到 260 字节
+```
+
+flags 位：`0x1` 启用代理、`0x2` 绕过本地、`0x4` PAC、`0x8` 自动检测。写 blob 后必须调 `InternetSetOption(NULL, 39, ...)` + `InternetSetOption(NULL, 37, ...)` 通知系统刷新，否则要等下次登录。
+
+`lib/system-proxy.js` 实现：
+- `parseBlob()` / `buildBlob()` — 编解码，测试里已往返验证字节一致
+- `readSystemProxy()` / `writeSystemProxy()` — 走一次 `powershell.exe`，读写 + 刷新
+- `class SystemProxy` — `apply(url)` 首次写前把用户配置快照到 `system-proxy.json`；`restore()` 按快照字节写回；`verify()` 检查当前值是否仍是我们写的（别的客户端可能抢回去）
+
+副作用必须讲清楚：改的是**全局** Windows 代理，会影响 Edge 等所有跟随系统代理的程序。所以：
+
+- 只在 `dsh.browser !== false` 且 DSH 已路由时才写
+- 关闭开关、关闭 DSH 路由、卸载插件、Host 启动时发现残留快照 → 一律还原
+- 面板里明确显示快照内容（原值 + 时间），并单独给一个「还原系统代理」按钮
+
+## 状态同步
+
+- 单一 `Facade` 持有 attach / kernel 两个后端 + `DshRoute`，`state()` 聚合；`active()` 按 `settings.backend` 偏好 + 运行态回退。
+- 变更后 `#refresh()` → `dsh.reconcile()`：后端端口变了就重新指向，端口没变但 Windows 代理被别的软件抢走就重新抢占。
+
+## 崩溃修复（v1.0.1）
+
+此前每次「禁用插件」都会把 DSH 主进程打死，7 份崩溃日志里 5 次都是同一行：
+
+```
+dsh: fatal load failure: TypeError: Cannot read properties of undefined (reading 'catch')
+    at Facade.dispose (lib/facade.js)
+```
+
+原因是 `KernelBackend.dispose()` / `AttachBackend.dispose()` 是**同步函数返回 `undefined`**，而 `Facade.dispose()` 写的是 `this.kernel.dispose().catch(...)`。只有 `DshRoute.dispose()` 是 async，所以前两行不炸、第三行必炸，DSH 判为 fatal。
+
+修复：
+
+```js
+async dispose() {
+  for (const step of [this.dsh, this.kernel, this.attach]) {
+    try { await step.dispose() } catch { /* 一个后端关不掉不能中断其余 teardown */ }
+  }
+  try { this.events.clear() } catch {}
+}
+```
+
+同类隐患一并处理：路由 handler 的 `.catch` 里 `sendJson` 再包 try/catch（客户端已断开时不能变成未处理 rejection，Node 24 会当致命错误）；启动恢复的 IIFE 整体 try/catch。
+
+回归脚本 `_disposetest.mjs` 覆盖三种后端签名：同步（返回 undefined）、async、抛异常。
+
+## 开关的语义
+
+`dsh.enabled` 有两种「关」：用户主动关（要记住，重载后仍关）和插件被卸载（不能记住，重载后要自己回来）。早期 `disable()` 无条件写 `false`，导致每次重载都要手动再点一次 —— 也是「重启后不自动恢复」的真正原因。现在 `disable({ persist })` 区分：`facade.dshDisable()` 与 `updateSettings` 传 `persist:true`，`reconcile()` 与 `dispose()` 不传。
+
+## 安全要点
+
+- secret 只进 `secrets.json`(0600)，不进日志、返回体、设置视图。
+- 固定路由白名单，无文件透传，无路径遍历面。
+- 系统代理写入只在本插件确认持有快照时进行，且任何异常路径都尝试还原。
