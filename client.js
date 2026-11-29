@@ -1,18 +1,16 @@
 /**
- * dsh-proxy — browser half.
+ * dsh-proxy —— 浏览器侧。
  *
- * Renders the sidebar entry and the full console. All state and every action go
- * over same-origin routes under `/dsh-proxy/api`, which the harness web server
- * already serves to this page, so the desktop console and the optional browser
- * console drive exactly the same Host state.
+ * 渲染侧边栏入口和整个控制台。所有状态和每个动作都走 `/dsh-proxy/api`
+ * 下的同源路由，这条前缀 harness 的 web 服务器本来就提供给本页面，所以
+ * 桌面控制台和可选的浏览器控制台操作的是同一份主机状态。
  *
- * Layout follows the shape a Clash-family user already knows: a section rail on
- * the left, proxy groups as a chip row, nodes as a card grid with latency, and
- * separate pages for subscriptions, configuration files, logs and settings.
+ * 布局沿用 Clash 系用户已经习惯的形状：左侧是分区导航，代理组是一行芯片，
+ * 节点是带延迟的卡片网格，订阅、配置文件、日志和设置各有独立页面。
  *
- * No JSX and no dependency on the host's UI primitives: plain
- * React.createElement plus one scoped stylesheet. Everything shown is real
- * state read from the Host; there is no placeholder data.
+ * 不用 JSX，也不依赖宿主的 UI 原语：只有 React.createElement 加一份作用域
+ * 内的样式表。页面上显示的每一样东西都是从主机读来的真实状态，没有任何
+ * 占位数据。
  */
 
 /* eslint-disable */
@@ -26,7 +24,7 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-proxy.ui'
     const PANEL_ID = 'dsh-proxy'
 
-    /* ------------------------------------------------------------------ text */
+    /* ------------------------------------------------------------------ 文案 */
 
     const zh = {
       'nav.panel': '代理',
@@ -432,7 +430,7 @@ window.__ModuleLoader__.load({
       'common.cancel': 'Cancel',
     }
 
-    /* ------------------------------------------------------------------- css */
+    /* ------------------------------------------------------------------- 样式 */
 
     const CSS = `
       .dsp-root{--dsp-ease:cubic-bezier(.32,.72,0,1);--dsp-ease-out:cubic-bezier(.16,1,.3,1);--dsp-soft:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.16);
@@ -648,9 +646,9 @@ window.__ModuleLoader__.load({
       if (typeof document === 'undefined') return
       const cssId = 'dsh-proxy/client.css'
       const existing = document.querySelector('style[data-plugin-css="' + cssId + '"]')
-      // A reloaded plugin keeps the page it is already running in, so the old
-      // stylesheet is still in the document with stale rules. Overwriting its
-      // text keeps the panel correct without asking the user to refresh.
+      // // 重载后的插件仍然留在原来那个页面里，所以旧样式表还
+      // // 在文档中带着过期的规则。直接改写它的文本，
+      // // 面板就正确了，不必要求用户刷新。
       if (existing) {
         if (existing.textContent !== CSS) existing.textContent = CSS
         return
@@ -662,7 +660,7 @@ window.__ModuleLoader__.load({
       document.head.appendChild(tag)
     }
 
-    /* ------------------------------------------------------------------- api */
+    /* ------------------------------------------------------------------- 接口 */
 
     const API = '/dsh-proxy/api/'
 
@@ -691,7 +689,7 @@ window.__ModuleLoader__.load({
       return data
     }
 
-    /* ------------------------------------------------------------ formatting */
+    /* --------------------------------------------------------------- 格式化 */
 
     function fmtBytes(n) {
       const value = Number(n) || 0
@@ -712,9 +710,10 @@ window.__ModuleLoader__.load({
       return value + ' ms'
     }
 
-    function delayClass(ms) {    /* A latency answer carries its own verdict: mihomo replies 200 with an
-     empty map when nothing answered, and the host adds `ok:false` plus the
-     reason when the controller refused the request outright. */
+    function delayClass(ms) {    /*
+ * 延迟结果自带结论：什么都没测通时 mihomo 回 200 加一个空表，
+ *    而控制器直接拒绝请求时，主机补上 `ok:false` 和原因。
+ */
     function delayFailure(t, result) {
       if (!result) return t('node.testFailed', { reason: t('node.testNoAnswer') })
       if (result.ok === false) {
@@ -780,7 +779,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Read a run of mojibake characters back as UTF-8, or leave it alone. */
+    /** 把一串乱码按 UTF-8 读回来；读不出来就原样保留。 */
     function repairMojibakeRun(run) {
       const bytes = new Uint8Array(run.length)
       for (let index = 0; index < run.length; index += 1) {
@@ -790,8 +789,8 @@ window.__ModuleLoader__.load({
       }
       const whole = decodeStrictUtf8(bytes)
       if (whole !== null && CJK_TEXT.test(whole)) return whole
-      // Mixed names exist (a CJK prefix followed by ASCII): keep the longest clean prefix
-      // that turns into CJK text and leave the damaged remainder untouched.
+      // // 存在混合的名字（CJK 前缀后接 ASCII）：保留能转成 CJK 文本的
+      // // 最长干净前缀，剩下损坏的部分不动。
       for (let size = bytes.length - 1; size >= 2; size -= 1) {
         const part = decodeStrictUtf8(bytes.subarray(0, size))
         if (part !== null && CJK_TEXT.test(part)) return part + run.slice(size)
@@ -822,13 +821,13 @@ window.__ModuleLoader__.load({
       return mode === 'global' ? t('mode.global') : mode === 'direct' ? t('mode.direct') : t('mode.rule')
     }
 
-    /** The group a user actually reaches the network through, in listing order. */
+    /** 用户真正用来出网的那个组，按列表顺序。 */
     function primaryGroup(groups) {
       const usable = groups.filter((group) => group.now && group.type !== 'Direct' && group.type !== 'Reject')
       return usable.find((group) => group.selectable) || usable[0] || null
     }
 
-    /* --------------------------------------------------------------- reasons */
+    /* ------------------------------------------------------------------- 原因 */
 
     function icon(kind) {
       const common = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', className: 'ico', 'aria-hidden': true }
@@ -871,7 +870,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* -------------------------------------------------------------- controls */
+    /* ------------------------------------------------------------------- 控件 */
 
     function useConfirm() {
       const [armed, setArmed] = useState(false)
@@ -926,7 +925,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* ------------------------------------------------------------------ rail */
+    /* ------------------------------------------------------------------- 导航 */
 
     const SECTIONS = [
       { key: 'overview', label: 'page.overview', icon: 'overview' },
@@ -954,7 +953,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* -------------------------------------------------------------- overview */
+    /* ------------------------------------------------------------------- 概览 */
 
     function OverviewPage({ t, state, active, groups, mode, traffic, goSection, run, busy, backToConversation }) {
       const kernel = state.kernel || {}
@@ -966,8 +965,8 @@ window.__ModuleLoader__.load({
       const configs = (active === 'kernel' ? kernel.configs : attach.configs) || {}
       const totalNodes = (groups || []).reduce((sum, group) => sum + (group.nodes || []).length, 0)
 
-      // A short preview of the group the user actually reaches the network through,
-      // so the landing page answers "what am I going out through" without a click.
+      // // 预览一下用户真正用来出网的组，
+      // // 这样落在首页就能回答「我现在从哪出去」，不用点一下。
       const preview = primary ? (primary.nodes || []).filter((node) => node.type !== 'Direct' && node.type !== 'Reject').slice(0, 12) : []
 
       return h(React.Fragment, null,
@@ -1064,7 +1063,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* --------------------------------------------------------------- proxies */
+    /* ------------------------------------------------------------------- 代理 */
 
     function ProxiesPage({ t, state, active, groups, mode, run, busy }) {
       const connected = active === 'kernel' ? (state.kernel && state.kernel.running) : (state.attach && state.attach.connected)
@@ -1072,8 +1071,8 @@ window.__ModuleLoader__.load({
       const [picked, setPicked] = useState('')
       const [testing, setTesting] = useState(false)
 
-      // Keep the picked group valid as groups come and go; default to the first
-      // selectable one so the node grid is never empty on arrival.
+      // // 组会来来去去，保持选中的组有效；默认挑第一个
+      // // 可选的，这样进来时节点网格不会是空的。
       const current = groups.some((group) => group.name === picked)
         ? picked
         : (groups.find((group) => group.selectable) || groups[0] || { name: '' }).name
@@ -1083,8 +1082,8 @@ window.__ModuleLoader__.load({
         ? (query === '' ? group.nodes || [] : (group.nodes || []).filter((node) => node.name.toLowerCase().includes(query)))
         : []
 
-      // Testing a whole group is one round trip; the refresh inside `run` pulls
-      // the fresh latency values back into the cards.
+      // // 测一整组是一次往返；`run` 里的刷新会把
+      // // 新的延迟值拉回卡片上。
       const testGroup = () => {
         if (!group || group.nodes.length === 0) return
         setTesting(true)
@@ -1160,7 +1159,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* -------------------------------------------------------------- profiles */
+    /* ------------------------------------------------------------------- 配置 */
 
     function ProfilesPage({ t, state, run, busy }) {
       const kernel = state.kernel || {}
@@ -1276,9 +1275,9 @@ window.__ModuleLoader__.load({
                     : h('button', {
                         className: 'dsp-btn',
                         disabled: busy,
-                        // Switching the file is not enough: a running kernel keeps
-                        // serving the profile it started with until it is told to
-                        // load the new one, so a refusal here is reported instead
+                        // // 只换文件是不够的：正在跑的内核会继续
+                        // // 用它启动时那份配置，除非明确叫它
+                        // // 加载新的，所以这里被拒绝时要报出来，
                         // of showing "已切换" while traffic uses the old nodes.
                         onClick: () => void run(async () => {
                           const result = await apiPost('kernel/select-profile', { name: profile.name })
@@ -1301,7 +1300,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* --------------------------------------------------------- subscriptions */
+    /* ------------------------------------------------------------------- 订阅 */
 
     function SubsPage({ t, state, run, busy }) {
       const subscriptions = (state.settings && state.settings.subscriptions) || []
@@ -1353,8 +1352,8 @@ window.__ModuleLoader__.load({
                   onClick: () => {
                     setUpdating(entry.id)
                     void run(async () => {
-                      // Refresh only re-downloads the file; the profile the user
-                      // selected on the configuration page stays selected.
+                      // // 刷新只是重新下载文件；用户在配置页
+                      // // 选中的那份配置保持不变。
                       await apiPost('kernel/import-subscription', { url: entry.url, name: entry.name, activate: false })
                     }, t('notify.updated')).finally(() => setUpdating(''))
                   },
@@ -1372,7 +1371,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* ----------------------------------------------------------------- rules */
+    /* ------------------------------------------------------------------- 规则 */
 
     function RulesPage({ t, active, state }) {
       const connected = active === 'kernel' ? (state.kernel && state.kernel.running) : (state.attach && state.attach.connected)
@@ -1448,7 +1447,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* ------------------------------------------------------------------ logs */
+    /* ------------------------------------------------------------------- 日志 */
 
     function LogsPage({ t, kernel }) {
       const [logs, setLogs] = useState([])
@@ -1504,7 +1503,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* ---------------------------------------------------------------- attach */
+    /* ------------------------------------------------------------------- 客户端 */
 
     function AttachPage({ t, attach, run, busy }) {
       const [scan, setScan] = useState(null)
@@ -1517,8 +1516,8 @@ window.__ModuleLoader__.load({
         try {
           setScan({
             ...(await apiGet('attach/scan')),
-            // A built-in kernel on 127.0.0.1 would otherwise look like a
-            // client, which is confusing in the one place that means "attach".
+            // // 不然 127.0.0.1 上的内置内核会看起来像一个
+            // // 客户端，而这页恰恰是「接入」的意思，很让人困惑。
             attachSecret: '',
           })
         } catch (error) {
@@ -1656,12 +1655,12 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* ------------------------------------------------------------------ dsh */
+    /* ------------------------------------------------------------------- DSH */
 
     /**
-     * The switch the plugin exists for: send the harness' own traffic through
-     * the proxy. Everything else on this panel exists to make this work.
-     */
+ * 插件存在的意义就是这个开关：把 harness 自己的流量送进代理。
+ * 面板上其他所有东西都是为了让这个开关能用。
+ */
     function DshPage({ t, state, run, busy }) {
       const dsh = state.dsh || {}
       const kernel = state.kernel || {}
@@ -1717,8 +1716,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsp-hint' }, t('dsh.loopback')),
         ),
 
-        // The sidebar browser keeps its own Chromium network stack, so it needs
-        // its own switch and its own explanation of what that switch changes.
+        // // 侧边栏浏览器有自己一套 Chromium 网络栈，所以它需要
+        // // 自己的开关，以及自己的说明，讲清这个开关改了什么。
         h('div', { className: 'dsp-panel' },
           h('h2', null, t('dsh.browserTitle'),
             h('span', { className: 'dsp-pill' + (browser.applied ? ' ok' : '') },
@@ -1758,7 +1757,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* -------------------------------------------------------------- settings */
+    /* ------------------------------------------------------------------- 设置 */
 
     function SettingsPage({ t, state, run, busy }) {
       const kernel = state.kernel || {}
@@ -1862,7 +1861,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* ------------------------------------------------------------------ page */
+    /* ------------------------------------------------------------------- 页面 */
 
     function ProxyPage({ t, backToConversation }) {
       const [state, setState] = useState(null)
@@ -1913,8 +1912,8 @@ window.__ModuleLoader__.load({
 
       const attach = state.attach || {}
       const kernel = state.kernel || {}
-      // `active` comes from the host: it is the backend that is actually up,
-      // falling back to the configured one, so both backends are never mixed.
+      // // `active` 来自主机：它是实际活着的那个后端，
+      // // 没有就退回配置的那个，所以两个后端永远不会混在一起。
       const active = state.active === 'kernel' ? 'kernel' : 'attach'
       const attached = active === 'kernel' ? kernel.groups || [] : attach.groups || []
       const mode = active === 'kernel' ? kernel.mode : attach.mode
@@ -1928,8 +1927,8 @@ window.__ModuleLoader__.load({
           disabled: busy,
           onClick: () => {
             if (active === key) return
-            // Picking a backend also brings it up, so the click always changes
-            // what the console is showing instead of silently doing nothing.
+            // // 选中一个后端同时会把它带起来，这样点击一定会改变
+            // // 控制台展示的东西，而不是默默什么都没做。
             if (key === 'kernel') {
               void run(async () => {
                 if (kernel.running !== true) await apiPost('kernel/start', {})
@@ -1983,10 +1982,10 @@ window.__ModuleLoader__.load({
               page === 'dsh' && h(DshPage, { t, state, run, busy }),
               page === 'settings' && h(SettingsPage, { t, state, run, busy }),
               kernel.error && page !== 'settings' ? h('div', { className: 'dsp-error' }, kernel.error) : null,
-              // The attach backend keeps probing its last endpoint in the
-              // background. While the built-in kernel is the one carrying
-              // traffic, that failure is not this page's problem: showing it
-              // everywhere painted a red banner over a perfectly healthy setup.
+              // // 接入后端会在后台一直探测它上次的端点。
+              // // 当内置内核才是正在承载流量的那个时，
+              // // 那个失败不是本页的问题：到处显示它
+              // // 会在一个完全健康的配置上糊一条红条。
               attach.error && (active === 'attach' || page === 'attach')
                 ? h('div', { className: 'dsp-error' }, attach.error)
                 : null,
@@ -1997,7 +1996,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* -------------------------------------------------------------- register */
+    /* ------------------------------------------------------------------- 注册 */
 
     function apply(ctx) {
       injectCss()
@@ -2009,7 +2008,7 @@ window.__ModuleLoader__.load({
           const layout = ctx.get('layout')
           if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(null)
         } catch {
-          // A host without the layout service simply has no back navigation.
+          // // 宿主没有布局服务就没有返回导航。
         }
       }
 
@@ -2040,7 +2039,7 @@ window.__ModuleLoader__.load({
 
       return () => {
         for (const dispose of disposers) {
-          try { dispose() } catch { /* already gone */ }
+          try { dispose() } catch { /* 已经不在了 */ }
         }
       }
     }
