@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Proxy Console",
+    "description": "Attach to a running Clash-family client, run a built-in Mihomo kernel, or manage either from a browser."
+  }
+}
