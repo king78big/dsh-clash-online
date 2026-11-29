@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-proxy
+      name: 'dsh-clash-online'
+      config: {}
