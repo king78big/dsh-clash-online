@@ -1,83 +1,85 @@
 # dsh-clash-online
 
-A Clash / Mihomo proxy console for [DeepSeek Harness](https://github.com/deepseek-ai/dsh): attach to a Clash-family client you already run, or let the plugin drive its own Mihomo kernel — and route **both** of the harness's network paths through it.
+给 [DeepSeek Harness](https://github.com/deepseek-ai/dsh) 用的 Clash / Mihomo 代理控制台：既能接管你已经在跑的 Clash 系客户端，也能让插件自己拉一个 mihomo 内核起来 —— 然后把 **DSH 的两条网络通道**都送进代理。
 
-## Why this plugin exists
+> English: [README.en.md](README.en.md)
 
-DeepSeek Harness talks to the network through two completely independent channels:
+## 为什么需要这个插件
 
-| Channel | What runs through it | Controlled by | How this plugin takes it over |
+DeepSeek Harness 访问网络走的是两条**完全独立**的通道，只接管其中一条是不够的：
+
+| 通道 | 走这条通道的东西 | 谁在控制 | 本插件的接管方式 |
 | --- | --- | --- | --- |
-| Node / undici | every `fetch`, model requests, HTTP MCP servers, child processes | `@deepseek-ai/dsh-http-proxy` global dispatcher | reinstalls the dispatcher at runtime |
-| Chromium | the built-in sidebar browser (`<webview>`) | a separate Electron session | writes the Windows system proxy |
+| Node / undici | 所有 `fetch`、模型请求、HTTP MCP、子进程 | `@deepseek-ai/dsh-http-proxy` 的全局 dispatcher | 运行期换掉 dispatcher |
+| Chromium | 右侧栏的内置浏览器（`<webview>`） | Electron 主进程另开的 session | 写 Windows 系统代理 |
 
-The second channel is easy to miss, and it is the only reason "the proxy is on but the built-in browser still cannot load anything" happens. This plugin handles both.
+第二条最容易被忽略，而它正是「明明开了代理，内置浏览器还是打不开任何网页」的唯一原因。本插件两条都管。
 
-## Features
+## 功能
 
-- **Two backends.** *Attach* to a running Clash / Clash Verge / FlClash / mihomo / party instance (HTTP, HTTPS, or named-pipe controller), or *Kernel* — run a bundled mihomo you point at a config.
-- **Node side routing.** Switches the harness onto the proxy without a restart, restores the original dispatcher on disable, and always keeps loopback direct.
-- **Built-in browser routing.** Writes the WinINET `DefaultConnectionSettings` blob (the thing Chromium actually reads) and notifies Windows, with a full snapshot of your previous proxy taken first.
-- **Subscriptions.** Import a Clash subscription URL, refresh one or all; a refresh never silently steals the profile you selected.
-- **Configuration files.** Import YAML by file, by URL, or by pasting it; switching a profile really reloads the kernel rather than only relabelling the UI.
-- **Proxies and groups.** Browse groups, switch the selected node, switch rule / global / direct mode, run delay tests.
-- **Live state.** Traffic, active connections, kernel log tail, attach diagnostics.
-- **Clean uninstall.** Disabling the plugin restores your Windows proxy and your DSH dispatcher; no residue, no crash. (See [the dispose bug](#the-dispose-bug) — this was not free.)
+- **两种后端。** *接入* 一个已经在跑的 Clash / Clash Verge / FlClash / mihomo / party（走 HTTP、HTTPS 或命名管道控制器），或者 *内置内核* —— 插件自己拉一个 mihomo，用你指定的配置跑起来。
+- **Node 侧接管。** 不重启 DSH 就能把 harness 切到代理上，关闭时还原原来的 dispatcher；回环地址始终直连，不会把 DSH 自己的本地服务绕进代理。
+- **内置浏览器接管。** 写 WinINET 的 `DefaultConnectionSettings` 二进制块（Chromium 真正读的是它，不是顶层 `ProxyServer`），写之前先把你的原配置完整快照下来。
+- **订阅。** 导入 Clash 订阅链接，单个刷新或全部更新；**刷新永远不会偷偷改掉你选中的配置**。
+- **配置文件。** 三种导入方式：选文件、填链接、直接粘贴 YAML；切换配置会真的让内核重新加载，而不只是把界面上的字换掉。
+- **代理与策略组。** 浏览策略组、切换节点、切规则 / 全局 / 直连模式、测延迟。
+- **实时状态。** 流量、活动连接、内核日志、接入诊断。
+- **干净卸载。** 禁用插件会还原你的 Windows 代理和 DSH 的 dispatcher，不留残留、不会崩溃（见下面的 [dispose 崩溃](#dispose-崩溃v101-修好) —— 这是踩过坑之后才做到的）。
 
-## Install
+## 安装
 
 ```sh
-# inside a DSH profile directory
+# 在某个 DSH profile 目录里
 pnpm add dsh-clash-online
 ```
 
-Then add it to the profile patch, or enable it from the plugin list. The sidebar entry appears under **代理 / Proxy**.
+然后把它加进 profile 的 patch，或者直接在插件列表里启用。侧边栏会出现 **代理** 入口。
 
-Local development against a checkout:
+本地开发时链接自己的源码目录：
 
 ```sh
-pnpm add link:/absolute/path/to/dsh-clash-online
+pnpm add link:/绝对路径/dsh-clash-online
 ```
 
-## Usage
+## 使用
 
-1. Open **代理** in the sidebar.
-2. Pick a backend.
-   - **Attach** — the panel probes listening ports, the process table, named pipes, and each client's own `external-controller` / `secret`, then offers what it found.
-   - **Kernel** — import a configuration (subscription, file, or pasted YAML), then start it. `Download core` fetches an official mihomo binary from GitHub if you do not have one.
-3. Turn on **DSH routing** to send the harness itself through the proxy.
-4. Turn on **built-in browser** to send the sidebar browser through it too. This writes the global Windows proxy, so other apps that follow the system proxy are affected while it is on. The panel shows the snapshot of what was there before, and a **Restore system proxy** button.
+1. 侧边栏点 **代理**。
+2. 选后端：
+   - **现有客户端** —— 面板会自动探测监听端口、进程表、命名管道，以及各客户端自己配置里的 `external-controller` / `secret`，然后把找到的列出来。
+   - **内置内核** —— 先导入配置（订阅 / 文件 / 粘贴 YAML），再启动。本机没有内核就点「下载内核」，会从 GitHub 拉官方 mihomo 二进制。
+3. 打开 **DSH 接管**，让 harness 本身走代理。
+4. 打开 **内置浏览器**，让右侧栏浏览器也走代理。这一步写的是**全局** Windows 代理，所以期间其他跟随系统代理的程序也会走；面板会显示原配置的快照，并单独给一个 **还原系统代理** 按钮。
 
-## How it works
+## 实现说明
 
-See [docs/DETAIL.md](docs/DETAIL.md) for the full write-up, including the WinINET blob format, the three approaches that do *not* work for the Chromium channel, and why a profile switch has to issue `PUT /configs?force=true`.
+完整的技术细节在 [docs/DETAIL.md](docs/DETAIL.md)，包括 WinINET blob 的字节格式、**三种对 Chromium 无效的做法**，以及为什么切配置必须发 `PUT /configs?force=true`。
 
-Short version:
+简版：
 
 ```
-client.js  (browser half)  ──fetch /dsh-proxy/api──►  index.js  (host half)
-                                                          │
-                                    ┌─────────────────────┼─────────────────────┐
-                                    │                     │                     │
-                              AttachBackend         KernelBackend          DshRoute
-                          (your Clash client)   (spawned mihomo)     (undici dispatcher)
-                                                                              │
-                                                                        SystemProxy
-                                                                   (WinINET, Chromium)
+client.js（浏览器半）──fetch /dsh-proxy/api──► index.js（主机半）
+                                                    │
+                              ┌─────────────────────┼─────────────────────┐
+                              │                     │                     │
+                        AttachBackend         KernelBackend          DshRoute
+                     （你已有的 Clash 客户端）（插件拉起的 mihomo）（undici dispatcher）
+                                                                          │
+                                                                    SystemProxy
+                                                               （WinINET，管 Chromium）
 ```
 
-## The dispose bug
+## dispose 崩溃（v1.0.1 修好）
 
-Version 1.0.1 fixes a crash where *disabling the plugin killed the whole harness*. `KernelBackend.dispose()` and `AttachBackend.dispose()` are synchronous and return `undefined`, while `Facade.dispose()` called `this.kernel.dispose().catch(...)` — so `undefined.catch` threw, and DSH treated the throw during teardown as a fatal load failure. `dispose()` now awaits each backend inside its own `try`/`catch`, and the regression test covers synchronous, asynchronous, and throwing backends.
+1.0.1 修了一个崩溃：**每次禁用插件都会把整个 DSH 主进程打死**。原因是 `KernelBackend.dispose()` 和 `AttachBackend.dispose()` 是同步函数、返回 `undefined`，而 `Facade.dispose()` 里写的是 `this.kernel.dispose().catch(...)` —— `undefined.catch` 直接抛，DSH 把 teardown 期间的异常判为 fatal load failure。现在 `dispose()` 逐个后端 `await` 并各自 `try`/`catch`，回归测试覆盖了同步、异步、抛异常三种后端签名。
 
-Nothing to do on your side if you are on 1.0.1 or later.
+用 1.0.1 及以后版本的用户无需做任何事。
 
-## Requirements
+## 环境要求
 
 - DeepSeek Harness 44.x
-- Windows, for the built-in-browser channel (it writes the Windows system proxy). Node-side routing is platform independent, but the browser channel is Windows-only today; on other platforms the switch is reported as unsupported rather than silently doing nothing.
-- An HTTP proxy endpoint. SOCKS-only URLs are rejected explicitly instead of quietly falling back to direct.
+- 内置浏览器那条通道需要 **Windows**（要写 Windows 系统代理）。Node 侧接管与平台无关，但目前浏览器通道只在 Windows 上可用；其他平台上这个开关会明确报告「不支持」，而不是假装成功。
+- 需要一个 **HTTP** 代理端点。只有 SOCKS 的地址会被明确拒绝，不会静默回落到直连。
 
-## License
+## 许可证
 
-MIT — see [LICENSE](LICENSE).
+MIT，见 [LICENSE](LICENSE)。
