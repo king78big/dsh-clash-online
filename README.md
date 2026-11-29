@@ -33,22 +33,21 @@ DeepSeek Harness 访问网络走的是两条**完全独立**的通道，只接�
 **从 Release 的预构建包装**（不需要构建步骤）：
 
 ```sh
-dsh plugin --profile <profile> add \
-  https://github.com/king78big/dsh-clash-online/releases/latest/download/dsh-clash-online.tgz
+dsh plugin --profile web add -w "https://github.com/king78big/dsh-clash-online/releases/latest/download/dsh-clash-online.tgz"
 ```
 
 **从源码装：**
 
 ```sh
-dsh plugin --profile <profile> add github:king78big/dsh-clash-online
+dsh plugin --profile web add github:king78big/dsh-clash-online
 ```
 
-桌面版 DSH 请用界面里的 **插件 → 添加插件** 填上面同一个地址——命令行装进的是 `profiles/web`，不是桌面版用的 profile。
+把 `web` 换成你自己的 profile 名。桌面版 DSH 用界面里的 **插件 → 添加插件** 填上面同一个地址更省事。
 
 本地开发时链接自己的源码目录：
 
 ```sh
-dsh plugin --profile <profile> add link:/绝对路径/dsh-clash-online
+dsh plugin --profile web add link:/绝对路径/dsh-clash-online
 ```
 
 装好后侧边栏出现 **代理** 入口。
