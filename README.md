@@ -79,7 +79,17 @@ client.js（浏览器半）──fetch /dsh-proxy/api──► index.js（主机
                                                                （WinINET，管 Chromium）
 ```
 
-## dispose 崩溃（v1.0.1 修好）
+## 已修的坑
+
+### v1.0.2 —— 内核重启时的端口竞态
+
+旧内核进程还没真正退出（端口没交还给系统）时拉起新内核，新进程会因为 7890 / 9090 被占而静默丢掉这两个监听器：进程活着、UI 显示「运行中」，代理却完全不通。
+
+现在启动前先探测两个端口能否绑定，抢不到就等最多 8 秒；仍然抢不到就明确报错并告诉你哪个端口被占，而不是拉起一个假的内核。停止时也会等进程真正退出、端口真正交还后才返回。
+
+### v1.0.1 —— 卸载插件时把宿主带崩
+
+早期版本卸载时抛 `TypeError: Cannot read properties of undefined (reading 'catch')`，直接把 DeepSeek Harness 主进程打死。原因是几个后端（内核、attach）的 `dispose()` 是同步方法返回 `undefined`，而调用方按 async 处理了它的返回值。现在每个后端单独 try/catch 结算，一个关不掉不会中断其余 teardown。
 
 1.0.1 修了一个崩溃：**每次禁用插件都会把整个 DSH 主进程打死**。原因是 `KernelBackend.dispose()` 和 `AttachBackend.dispose()` 是同步函数、返回 `undefined`，而 `Facade.dispose()` 里写的是 `this.kernel.dispose().catch(...)` —— `undefined.catch` 直接抛，DSH 把 teardown 期间的异常判为 fatal load failure。现在 `dispose()` 逐个后端 `await` 并各自 `try`/`catch`，回归测试覆盖了同步、异步、抛异常三种后端签名。
 
