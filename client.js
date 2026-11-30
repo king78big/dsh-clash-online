@@ -646,9 +646,9 @@ window.__ModuleLoader__.load({
       if (typeof document === 'undefined') return
       const cssId = 'dsh-proxy/client.css'
       const existing = document.querySelector('style[data-plugin-css="' + cssId + '"]')
-      // // 重载后的插件仍然留在原来那个页面里，所以旧样式表还
-      // // 在文档中带着过期的规则。直接改写它的文本，
-      // // 面板就正确了，不必要求用户刷新。
+      // 重载后的插件仍然留在原来那个页面里，所以旧样式表还
+      // 在文档中带着过期的规则。直接改写它的文本，
+      // 面板就正确了，不必要求用户刷新。
       if (existing) {
         if (existing.textContent !== CSS) existing.textContent = CSS
         return
@@ -789,8 +789,8 @@ window.__ModuleLoader__.load({
       }
       const whole = decodeStrictUtf8(bytes)
       if (whole !== null && CJK_TEXT.test(whole)) return whole
-      // // 存在混合的名字（CJK 前缀后接 ASCII）：保留能转成 CJK 文本的
-      // // 最长干净前缀，剩下损坏的部分不动。
+      // 存在混合的名字（CJK 前缀后接 ASCII）：保留能转成 CJK 文本的
+      // 最长干净前缀，剩下损坏的部分不动。
       for (let size = bytes.length - 1; size >= 2; size -= 1) {
         const part = decodeStrictUtf8(bytes.subarray(0, size))
         if (part !== null && CJK_TEXT.test(part)) return part + run.slice(size)
@@ -965,8 +965,8 @@ window.__ModuleLoader__.load({
       const configs = (active === 'kernel' ? kernel.configs : attach.configs) || {}
       const totalNodes = (groups || []).reduce((sum, group) => sum + (group.nodes || []).length, 0)
 
-      // // 预览一下用户真正用来出网的组，
-      // // 这样落在首页就能回答「我现在从哪出去」，不用点一下。
+      // 预览一下用户真正用来出网的组，
+      // 这样落在首页就能回答「我现在从哪出去」，不用点一下。
       const preview = primary ? (primary.nodes || []).filter((node) => node.type !== 'Direct' && node.type !== 'Reject').slice(0, 12) : []
 
       return h(React.Fragment, null,
@@ -1071,8 +1071,8 @@ window.__ModuleLoader__.load({
       const [picked, setPicked] = useState('')
       const [testing, setTesting] = useState(false)
 
-      // // 组会来来去去，保持选中的组有效；默认挑第一个
-      // // 可选的，这样进来时节点网格不会是空的。
+      // 组会来来去去，保持选中的组有效；默认挑第一个
+      // 可选的，这样进来时节点网格不会是空的。
       const current = groups.some((group) => group.name === picked)
         ? picked
         : (groups.find((group) => group.selectable) || groups[0] || { name: '' }).name
@@ -1082,8 +1082,8 @@ window.__ModuleLoader__.load({
         ? (query === '' ? group.nodes || [] : (group.nodes || []).filter((node) => node.name.toLowerCase().includes(query)))
         : []
 
-      // // 测一整组是一次往返；`run` 里的刷新会把
-      // // 新的延迟值拉回卡片上。
+      // 测一整组是一次往返；`run` 里的刷新会把
+      // 新的延迟值拉回卡片上。
       const testGroup = () => {
         if (!group || group.nodes.length === 0) return
         setTesting(true)
@@ -1275,9 +1275,9 @@ window.__ModuleLoader__.load({
                     : h('button', {
                         className: 'dsp-btn',
                         disabled: busy,
-                        // // 只换文件是不够的：正在跑的内核会继续
-                        // // 用它启动时那份配置，除非明确叫它
-                        // // 加载新的，所以这里被拒绝时要报出来，
+                        // 只换文件是不够的：正在跑的内核会继续
+                        // 用它启动时那份配置，除非明确叫它
+                        // 加载新的，所以这里被拒绝时要报出来，
                         // of showing "已切换" while traffic uses the old nodes.
                         onClick: () => void run(async () => {
                           const result = await apiPost('kernel/select-profile', { name: profile.name })
@@ -1352,8 +1352,8 @@ window.__ModuleLoader__.load({
                   onClick: () => {
                     setUpdating(entry.id)
                     void run(async () => {
-                      // // 刷新只是重新下载文件；用户在配置页
-                      // // 选中的那份配置保持不变。
+                      // 刷新只是重新下载文件；用户在配置页
+                      // 选中的那份配置保持不变。
                       await apiPost('kernel/import-subscription', { url: entry.url, name: entry.name, activate: false })
                     }, t('notify.updated')).finally(() => setUpdating(''))
                   },
@@ -1516,8 +1516,8 @@ window.__ModuleLoader__.load({
         try {
           setScan({
             ...(await apiGet('attach/scan')),
-            // // 不然 127.0.0.1 上的内置内核会看起来像一个
-            // // 客户端，而这页恰恰是「接入」的意思，很让人困惑。
+            // 不然 127.0.0.1 上的内置内核会看起来像一个
+            // 客户端，而这页恰恰是「接入」的意思，很让人困惑。
             attachSecret: '',
           })
         } catch (error) {
@@ -1716,8 +1716,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsp-hint' }, t('dsh.loopback')),
         ),
 
-        // // 侧边栏浏览器有自己一套 Chromium 网络栈，所以它需要
-        // // 自己的开关，以及自己的说明，讲清这个开关改了什么。
+        // 侧边栏浏览器有自己一套 Chromium 网络栈，所以它需要
+        // 自己的开关，以及自己的说明，讲清这个开关改了什么。
         h('div', { className: 'dsp-panel' },
           h('h2', null, t('dsh.browserTitle'),
             h('span', { className: 'dsp-pill' + (browser.applied ? ' ok' : '') },
@@ -1912,8 +1912,8 @@ window.__ModuleLoader__.load({
 
       const attach = state.attach || {}
       const kernel = state.kernel || {}
-      // // `active` 来自主机：它是实际活着的那个后端，
-      // // 没有就退回配置的那个，所以两个后端永远不会混在一起。
+      // `active` 来自主机：它是实际活着的那个后端，
+      // 没有就退回配置的那个，所以两个后端永远不会混在一起。
       const active = state.active === 'kernel' ? 'kernel' : 'attach'
       const attached = active === 'kernel' ? kernel.groups || [] : attach.groups || []
       const mode = active === 'kernel' ? kernel.mode : attach.mode
@@ -1927,8 +1927,8 @@ window.__ModuleLoader__.load({
           disabled: busy,
           onClick: () => {
             if (active === key) return
-            // // 选中一个后端同时会把它带起来，这样点击一定会改变
-            // // 控制台展示的东西，而不是默默什么都没做。
+            // 选中一个后端同时会把它带起来，这样点击一定会改变
+            // 控制台展示的东西，而不是默默什么都没做。
             if (key === 'kernel') {
               void run(async () => {
                 if (kernel.running !== true) await apiPost('kernel/start', {})
@@ -1982,10 +1982,10 @@ window.__ModuleLoader__.load({
               page === 'dsh' && h(DshPage, { t, state, run, busy }),
               page === 'settings' && h(SettingsPage, { t, state, run, busy }),
               kernel.error && page !== 'settings' ? h('div', { className: 'dsp-error' }, kernel.error) : null,
-              // // 接入后端会在后台一直探测它上次的端点。
-              // // 当内置内核才是正在承载流量的那个时，
-              // // 那个失败不是本页的问题：到处显示它
-              // // 会在一个完全健康的配置上糊一条红条。
+              // 接入后端会在后台一直探测它上次的端点。
+              // 当内置内核才是正在承载流量的那个时，
+              // 那个失败不是本页的问题：到处显示它
+              // 会在一个完全健康的配置上糊一条红条。
               attach.error && (active === 'attach' || page === 'attach')
                 ? h('div', { className: 'dsp-error' }, attach.error)
                 : null,
@@ -2008,7 +2008,7 @@ window.__ModuleLoader__.load({
           const layout = ctx.get('layout')
           if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(null)
         } catch {
-          // // 宿主没有布局服务就没有返回导航。
+          // 宿主没有布局服务就没有返回导航。
         }
       }
 

@@ -39,8 +39,8 @@ export function apply(ctx, config = {}) {
     const facade = new Facade(store)
     hostCtx.logger?.info?.('dsh-proxy: data directory %s', store.paths.base)
 
-    // // 上次关宿主时内核可能还开着。只在用户确实启动过时才恢复，
-    // // 绝不做乐观恢复。
+    // 上次关宿主时内核可能还开着。只在用户确实启动过时才恢复，
+    // 绝不做乐观恢复。
     hostCtx.effect(() => {
       let cancelled = false
       void (async () => {
@@ -49,29 +49,29 @@ export function apply(ctx, config = {}) {
           if (cancelled) return
           const recovered = await facade.kernel.recover().catch(() => ({ recovered: false }))
           if (recovered.recovered) hostCtx.logger?.info?.('dsh-proxy: kernel restored')
-          // // 只有当它指向的内核重新活过来之后，才恢复路由开关；
-          // // `reconcile` 拒绝把路由装到一个已经死掉的端口上。
+          // 只有当它指向的内核重新活过来之后，才恢复路由开关；
+          // `reconcile` 拒绝把路由装到一个已经死掉的端口上。
           if (cancelled) return
           if (store.get().dsh.enabled === true) {
             await facade.dsh.enable({}).catch((error) => {
               hostCtx.logger?.warn?.('dsh-proxy: could not restore the harness route: %s', error.message)
-              // // harness 没能接管成功，否则本插件写下的那个 Windows 设置
-              // // 会让侧边栏浏览器一直指着一个
-              // // 已经没人监听的端口。
+              // harness 没能接管成功，否则本插件写下的那个 Windows 设置
+              // 会让侧边栏浏览器一直指着一个
+              // 已经没人监听的端口。
               try {
                 facade.dshRestoreBrowser()
               } catch {
-                // // 还原用户自己的设置是尽力而为。
+                // 还原用户自己的设置是尽力而为。
               }
             })
           } else {
-            // // 什么都没接管成功，却还留着快照，说明上次运行没能把它还原；
-            // // 这里把用户自己的设置放回去。
+            // 什么都没接管成功，却还留着快照，说明上次运行没能把它还原；
+            // 这里把用户自己的设置放回去。
             facade.dshRestoreBrowser()
           }
         } catch (error) {
-          // // 启动恢复是独立跑的，这里冒出的未处理 rejection 会把宿主
-          // // 进程带走，所以它可能抛出的东西全部被兜住。
+          // 启动恢复是独立跑的，这里冒出的未处理 rejection 会把宿主
+          // 进程带走，所以它可能抛出的东西全部被兜住。
           hostCtx.logger?.warn?.('dsh-proxy: startup recovery stopped: %s', error && error.message ? error.message : error)
         }
       })()
@@ -87,21 +87,21 @@ export function apply(ctx, config = {}) {
       return dispose
     }
 
-    // // 一个 effect 掌管全部路由和全部进程，所以注册失败时
-    // // 不会只留下其中一半。前缀注册时不带结尾斜杠，
-    // // 和主题插件那条 `/theme-font` 路由完全一样。
+    // 一个 effect 掌管全部路由和全部进程，所以注册失败时
+    // 不会只留下其中一半。前缀注册时不带结尾斜杠，
+    // 和主题插件那条 `/theme-font` 路由完全一样。
     hostCtx.effect(() => {
       register({
         kind: 'prefix',
         path: '/dsh-proxy/api',
         handler: (request, response) => {
           handleApi(request, response, facade).catch((error) => {
-            // // 已经发不出去的响应不能变成未处理的
-            // // rejection，那会把宿主进程带走。
+            // 已经发不出去的响应不能变成未处理的
+            // rejection，那会把宿主进程带走。
             try {
               sendJson(response, 500, { error: error && error.message ? error.message : 'internal error' })
             } catch {
-              // // 客户端在错误能报出去之前就断开了。
+              // 客户端在错误能报出去之前就断开了。
             }
           })
         },
@@ -111,11 +111,11 @@ export function apply(ctx, config = {}) {
           try {
             dispose()
           } catch {
-            // // 路由已经不在了。
+            // 路由已经不在了。
           }
         }
-        // // 卸载本插件绝不能把宿主一起带走，所以这里把 teardown 的
-        // // promise 就地结算掉，而不是留着它 reject。
+        // 卸载本插件绝不能把宿主一起带走，所以这里把 teardown 的
+        // promise 就地结算掉，而不是留着它 reject。
         Promise.resolve()
           .then(() => facade.dispose())
           .catch(() => {})
@@ -132,9 +132,9 @@ async function handleApi(request, response, facade) {
 
   if (route === 'health') return sendJson(response, 200, { ok: true, plugin: 'dsh-proxy' })
 
-  // // 状态变更必须来自本 harness 提供的那个页面：自定义头
-  // // 跨源是设不上去的（会触发预检），而且 Origin 存在时
-  // // 必须和 Host 一致。
+  // 状态变更必须来自本 harness 提供的那个页面：自定义头
+  // 跨源是设不上去的（会触发预检），而且 Origin 存在时
+  // 必须和 Host 一致。
   const mutating = request.method !== 'GET' && request.method !== 'HEAD'
   if (mutating) {
     if (String(request.headers['x-dsh-proxy'] || '') !== '1') {
@@ -238,7 +238,7 @@ async function handleApi(request, response, facade) {
       case 'kernel/status':
         return sendJson(response, 200, await facade.kernel.status())
 
-      // // 接管 harness 自己的流量。面板存在的意义就是这个开关。
+      // 接管 harness 自己的流量。面板存在的意义就是这个开关。
       case 'dsh/enable':
         if (!mutating) return sendJson(response, 405, { error: 'use POST' })
         return sendJson(response, 200, await facade.dshEnable(input))
