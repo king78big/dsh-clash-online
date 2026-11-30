@@ -81,6 +81,11 @@ client.js  (browser half)  ──fetch /dsh-proxy/api──►  index.js  (host 
 
 ## Fixed issues
 
+### v1.0.3 — the route did not come back after a kernel restart
+
+Stopping the kernel tears down the harness route, which is correct. But when the kernel came back, `reconcile()` returned on its first line because nothing was routed, so the switch read "on" while the harness was actually on the direct route. It now decides from state: the backend is back and the user's switch is on, so re-point; if the user turned the switch off, leave it off.
+
+Two smaller fixes came along: `onlyHttp` let `new URL()` append a trailing slash to a bare address, so the "did the port change" comparison never matched and every reconcile re-installed the route; and a failed port precheck left the log stream open, leaking one file handle per failure.
 ### v1.0.2 — port race on kernel restart
 
 When the old kernel process had not really exited yet (ports not handed back to the system), the new one was started anyway. Mihomo then dropped both listeners on 7890 and 9090: the process stayed alive, the UI said "running", and the proxy was completely dead.

@@ -1,6 +1,6 @@
 {
   "name": "dsh-clash-online",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Clash/Mihomo proxy console for DeepSeek Harness: attach to a running Clash-family client or run a built-in Mihomo kernel, and route both the harness and its built-in browser through it.",
   "type": "module",
   "license": "MIT",
