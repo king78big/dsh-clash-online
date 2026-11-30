@@ -79,7 +79,17 @@ client.js  (browser half)  ──fetch /dsh-proxy/api──►  index.js  (host 
                                                                    (WinINET, Chromium)
 ```
 
-## The dispose bug
+## Fixed issues
+
+### v1.0.2 — port race on kernel restart
+
+When the old kernel process had not really exited yet (ports not handed back to the system), the new one was started anyway. Mihomo then dropped both listeners on 7890 and 9090: the process stayed alive, the UI said "running", and the proxy was completely dead.
+
+Start now probes both ports first and waits up to 8 seconds; if they are still taken it fails with an explicit message naming the busy port instead of leaving a hollow kernel behind. Stop waits for the process to truly exit and the ports to be released before returning.
+
+### v1.0.1 — uninstalling the plugin killed the host
+
+Earlier versions threw `TypeError: Cannot read properties of undefined (reading ''catch'')` during unload and took the whole DeepSeek Harness main process with it. The backends' `dispose()` methods are synchronous and return `undefined`, while the caller treated the result as async. Each backend now settles inside its own try/catch, so one failing teardown cannot abort the rest.
 
 Version 1.0.1 fixes a crash where *disabling the plugin killed the whole harness*. `KernelBackend.dispose()` and `AttachBackend.dispose()` are synchronous and return `undefined`, while `Facade.dispose()` called `this.kernel.dispose().catch(...)` — so `undefined.catch` threw, and DSH treated the throw during teardown as a fatal load failure. `dispose()` now awaits each backend inside its own `try`/`catch`, and the regression test covers synchronous, asynchronous, and throwing backends.
 
