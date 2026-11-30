@@ -125,6 +125,27 @@ flags 位：`0x1` 启用代理、`0x2` 绕过本地、`0x4` PAC、`0x8` 自动�
 - 单一 `Facade` 持有 attach / kernel 两个后端 + `DshRoute`，`state()` 聚合；`active()` 按 `settings.backend` 偏好 + 运行态回退。
 - 变更后 `#refresh()` → `dsh.reconcile()`：后端端口变了就重新指向，端口没变但 Windows 代理被别的软件抢走就重新抢占。
 
+## 内核启动的端口竞态（v1.0.2）
+
+mihomo 的监听器是在 `Initial configuration` 阶段绑定的。如果那一刻 7890 或 9090 还被别的进程占着，它不会退出 —— 只在日志里写两行
+
+```
+level=error msg="Start Mixed(http+socks) server error: listen tcp 127.0.0.1:7890: bind: Only one usage of each socket address ..."
+level=error msg="External controller listen error: listen tcp 127.0.0.1:9090: bind: ..."
+```
+
+然后继续活着。`running` 仍是 true，UI 显示运行中，但两个端口都没有监听器，代理等于全断。历史上出现过 3 次，都发生在「旧内核刚被杀、端口还没交还」的窗口里：`stop()` 原来 `SIGKILL` 之后立刻返回，`restart()` 只固定等 400ms。
+
+现在两侧都加了端口闸门：
+
+| 位置 | 做法 |
+| --- | --- |
+| `start()` | spawn 之前 `waitPortsFree([mixedPort, controllerPort], 8000)`；抢不到就逐个确认哪些忙，`stop()` 清场，抛中文错误点名端口 |
+| `stop()` | `SIGKILL` 后每 100ms 轮询 `child.exitCode`（硬上限 3s），Promise 结算后再 `waitPortsFree(..., 5000)` |
+
+探测用 `node:net` 的 `createServer().listen({ port, host: '127.0.0.1', exclusive: true })` —— 能绑上就是空闲，`EADDRINUSE` 就是被占。不复用 mihomo 自己的检查，因为那要求内核已经在跑。
+
+代价：正常重启多花不到 100ms（端口本来就是空的，第一次探测就过）。端口被真占时等满 8 秒再报错 —— 这个等待是故意的，因为上一代内核退出后端口通常 1 秒内就释放。
 ## 崩溃修复（v1.0.1）
 
 此前每次「禁用插件」都会把 DSH 主进程打死，7 份崩溃日志里 5 次都是同一行：
