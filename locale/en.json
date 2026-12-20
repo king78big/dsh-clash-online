@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Proxy Console",
-    "description": "Attach to a running Clash-family client, run a built-in Mihomo kernel, or manage either from a browser."
+    "description": "Run a private sing-box kernel — every subscription format is converted to sing-box locally, and both the harness and its browser are managed from one page."
   }
 }

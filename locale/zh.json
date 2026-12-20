@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "代理控制台",
-    "description": "接入正在运行的 Clash 系客户端、运行内置 Mihomo 内核，或用浏览器管理两者。"
+    "description": "运行本插件私有的 sing-box 内核：任意订阅格式都在本机转成 sing-box，harness 与其浏览器的流量由同一个页面管理。"
   }
 }

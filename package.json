@@ -1,7 +1,7 @@
 {
   "name": "dsh-clash-online",
-  "version": "1.0.3",
-  "description": "Clash/Mihomo proxy console for DeepSeek Harness: attach to a running Clash-family client or run a built-in Mihomo kernel, and route both the harness and its built-in browser through it.",
+  "version": "2.0.0",
+  "description": "sing-box proxy console for DeepSeek Harness: import any subscription format (Clash YAML, node URIs, base64), convert it to sing-box on this machine, and route both the harness and its built-in browser through a private kernel.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -12,9 +12,13 @@
     "dsh",
     "dsh-plugin",
     "deepseek-harness",
+    "sing-box",
+    "singbox",
+    "proxy",
     "clash",
-    "mihomo",
-    "proxy"
+    "subscription",
+    "vless",
+    "hysteria2"
   ],
   "exports": {
     ".": "./index.js",

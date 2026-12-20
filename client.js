@@ -38,8 +38,7 @@ window.__ModuleLoader__.load({
       'page.subs': '订阅',
       'page.profiles': '配置',
       'page.logs': '日志',
-      'page.attach': '客户端',
-      'page.dsh': 'DSH 接管',
+            'page.dsh': 'DSH 接管',
       'page.settings': '设置',
 
       'status.connected': '已连接',
@@ -47,8 +46,7 @@ window.__ModuleLoader__.load({
       'status.running': '运行中',
       'status.stopped': '已停止',
 
-      'backend.attach': '现有客户端',
-      'backend.kernel': '内置内核',
+            'backend.kernel': '内置内核',
 
       'mode.rule': '规则',
       'mode.global': '全局',
@@ -68,8 +66,7 @@ window.__ModuleLoader__.load({
       'quick.start': '启动内核',
       'quick.stop': '停止内核',
       'quick.restart': '重启内核',
-      'quick.scan': '扫描客户端',
-      'quick.settings': '打开设置',
+            'quick.settings': '打开设置',
 
       'node.search': '搜索节点',
       'node.testAll': '测延迟',
@@ -80,33 +77,6 @@ window.__ModuleLoader__.load({
       'node.urltestHint': '自动选择组由内核在成员中挑选，可以直接测速，但无法手动固定其中一个。',
       'node.testFailed': '延迟测试失败：{reason}',
       'node.testNoAnswer': '所选测试地址没有节点应答，换一组节点或换一个测试地址再试。',
-
-      'attach.title': '接入正在运行的客户端',
-      'attach.hint': '只读取客户端的管理接口，不修改它的配置，也不会关闭它。',
-      'attach.scan': '扫描客户端',
-      'attach.scanning': '扫描中…',
-      'attach.scanAgain': '重新扫描',
-      'attach.none': '未发现正在运行的 Clash 系客户端。请先启动一个，或改用内置内核。',
-      'attach.unreachable': '发现客户端，但控制接口没有响应。请在该客户端里开启 External Controller / API。',
-      'attach.connect': '接入',
-      'attach.disconnect': '断开',
-      'attach.connectedTo': '已接入',
-      'attach.manual': '手动接入',
-      'attach.transport': '传输方式',
-      'attach.host': '控制器地址',
-      'attach.port': '控制器端口',
-      'attach.pipe': '命名管道',
-      'attach.secret': 'API 密钥（可选）',
-      'attach.manualConnect': '手动连接',
-      'attach.http': 'HTTP',
-      'attach.pipeName': '命名管道',
-      'attach.version': '版本',
-      'attach.ports': '端口',
-      'attach.mixed': '混合',
-      'attach.socks': 'Socks',
-      'attach.httpPort': 'HTTP',
-      'attach.closeConnections': '关闭全部连接',
-      'attach.closeConnectionsConfirm': '关闭已接入客户端上的全部活动连接？',
       'kernel.stopConfirm': '确认停止',
       'kernel.core': '内核二进制',
       'kernel.coreNone': '未找到内核二进制，点击「下载内核」获取。',
@@ -118,19 +88,21 @@ window.__ModuleLoader__.load({
       'kernel.delayUrl': '延迟测试地址',
       'kernel.save': '保存',
       'kernel.portsHint': '修改端口后需要重启内核才会生效；控制器端口只在 127.0.0.1 上提供。',
-      'kernel.geo': 'GeoIP 数据库',
-      'kernel.geoReady': '已就绪',
-      'kernel.geoMissing': '缺失 {list}，首次启动会联网下载',
+      'kernel.ruleSets': '规则集',
+      'kernel.ruleSetsReady': '已就绪',
+      'kernel.ruleSetsMissing': '已有 {done}/{total}，缺的在分流时会跳过',
+      'kernel.ruleSetsDownload': '下载规则集',
+      'kernel.ruleSetsHint': 'sing-box 1.12 起不再内置 geoip/geosite，分流规则依赖这些 .srs 文件。下载到本地后内核启动不再联网，断网也能跑。',
 
       'profile.title': '配置文件',
-      'profile.dropHint': '把 .yaml / .yml 文件拖到这里，或点击选择文件',
+      'profile.dropHint': '把 Clash YAML、节点 URI 列表或 base64 订阅文件拖到这里，或点击选择文件 —— 全部在本机转成 sing-box',
       'profile.name': '配置名称',
       'profile.import': '导入',
       'profile.use': '启用',
       'profile.using': '使用中',
       'profile.delete': '删除',
       'profile.deleteConfirm': '删除这个配置文件？',
-      'profile.none': '还没有配置文件。导入订阅、本地文件或粘贴 YAML 都会出现在这里。',
+      'profile.none': '还没有配置文件。导入订阅、本地文件或直接粘贴内容都会出现在这里。',
       'profile.summary': '{proxies} 个节点 · {groups} 个组 · {rules} 条规则',
       'profile.fromUrl': '从链接导入',
 
@@ -141,7 +113,7 @@ window.__ModuleLoader__.load({
       'sub.updateAll': '全部更新',
       'sub.remove': '移除',
       'sub.removeConfirm': '移除这个订阅？已下载的配置文件会保留。',
-      'sub.none': '还没有订阅。填入机场提供的 Clash 订阅链接即可开始。',
+      'sub.none': '还没有订阅。在配置页粘贴订阅链接，或直接导入任意格式的订阅文件即可开始。',
       'sub.updated': '更新于 {when}',
       'sub.never': '从未更新',
       'sub.update': '更新',
@@ -175,7 +147,7 @@ window.__ModuleLoader__.load({
       'dsh.disable': '恢复直连',
       'dsh.route': '出口',
       'dsh.routeHint': '这是 DSH 出站请求实际使用的代理地址，由当前运行的后端决定。',
-      'dsh.needBackend': '先启动内置内核，或接入一个正在运行的客户端，才有可用的代理端口。',
+      'dsh.needBackend': '先启动内置 sing-box 内核，才有可用的代理端口。',
       'dsh.probe': '测试连通性',
       'dsh.probing': '测试中…',
       'dsh.probeOk': '连通正常 · {ms} ms · HTTP {status}',
@@ -203,8 +175,6 @@ window.__ModuleLoader__.load({
 
       'notify.saved': '已保存',
       'notify.savedRestart': '已保存，重启内核后生效',
-      'notify.connected': '已接入',
-      'notify.disconnected': '已断开',
       'notify.started': '内核已启动',
       'notify.stopped': '内核已停止',
       'notify.restarted': '内核已重启',
@@ -216,8 +186,8 @@ window.__ModuleLoader__.load({
       'notify.imported': '已导入',
       'notify.deleted': '已删除',
       'notify.updated': '已更新',
-      'notify.closedConnections': '连接已关闭',
       'notify.downloaded': '内核已下载',
+      'notify.ruleSetsDownloaded': '规则集已下载',
       'notify.profileUsed': '已切换到该配置',
       'profile.reloadFailed': '配置已保存，但内核没能加载它：{error}',
       'notify.subAdded': '订阅已添加',
@@ -240,8 +210,7 @@ window.__ModuleLoader__.load({
       'page.subs': 'Subscriptions',
       'page.profiles': 'Profiles',
       'page.logs': 'Logs',
-      'page.attach': 'Client',
-      'page.dsh': 'DSH routing',
+            'page.dsh': 'DSH routing',
       'page.settings': 'Settings',
 
       'status.connected': 'Connected',
@@ -249,8 +218,7 @@ window.__ModuleLoader__.load({
       'status.running': 'Running',
       'status.stopped': 'Stopped',
 
-      'backend.attach': 'Existing client',
-      'backend.kernel': 'Built-in kernel',
+            'backend.kernel': 'Built-in kernel',
 
       'mode.rule': 'Rule',
       'mode.global': 'Global',
@@ -270,8 +238,7 @@ window.__ModuleLoader__.load({
       'quick.start': 'Start kernel',
       'quick.stop': 'Stop kernel',
       'quick.restart': 'Restart kernel',
-      'quick.scan': 'Scan clients',
-      'quick.settings': 'Open settings',
+            'quick.settings': 'Open settings',
 
       'node.search': 'Search nodes',
       'node.testAll': 'Test latency',
@@ -282,33 +249,6 @@ window.__ModuleLoader__.load({
       'node.urltestHint': 'This group is picked by the kernel; you can test its members but not pin one.',
       'node.testFailed': 'Latency test failed: {reason}',
       'node.testNoAnswer': 'no member answered the test URL; try another group or another test address.',
-
-      'attach.title': 'Attach to a running client',
-      'attach.hint': 'Reads that client’s controller API only. It never edits the client’s configuration and never closes it.',
-      'attach.scan': 'Scan for clients',
-      'attach.scanning': 'Scanning…',
-      'attach.scanAgain': 'Scan again',
-      'attach.none': 'No running Clash-family client was found. Start one, or use the built-in kernel.',
-      'attach.unreachable': 'A client is running but its controller does not answer. Enable External Controller / API in that client.',
-      'attach.connect': 'Attach',
-      'attach.disconnect': 'Disconnect',
-      'attach.connectedTo': 'Attached to',
-      'attach.manual': 'Attach manually',
-      'attach.transport': 'Transport',
-      'attach.host': 'Controller host',
-      'attach.port': 'Controller port',
-      'attach.pipe': 'Named pipe',
-      'attach.secret': 'API secret (optional)',
-      'attach.manualConnect': 'Connect',
-      'attach.http': 'HTTP',
-      'attach.pipeName': 'Named pipe',
-      'attach.version': 'Version',
-      'attach.ports': 'Ports',
-      'attach.mixed': 'Mixed',
-      'attach.socks': 'SOCKS',
-      'attach.httpPort': 'HTTP',
-      'attach.closeConnections': 'Close all connections',
-      'attach.closeConnectionsConfirm': 'Close every active connection on the attached client?',
       'kernel.stopConfirm': 'Confirm stop',
       'kernel.core': 'Kernel binary',
       'kernel.coreNone': 'No kernel binary found. Use “Download kernel” to fetch one.',
@@ -320,19 +260,21 @@ window.__ModuleLoader__.load({
       'kernel.delayUrl': 'Latency test URL',
       'kernel.save': 'Save',
       'kernel.portsHint': 'A port change takes effect after the next kernel restart. The controller listens on 127.0.0.1 only.',
-      'kernel.geo': 'GeoIP databases',
-      'kernel.geoReady': 'Ready',
-      'kernel.geoMissing': 'Missing {list}; a first start fetches them from the network',
+      'kernel.ruleSets': 'Rule sets',
+      'kernel.ruleSetsReady': 'Ready',
+      'kernel.ruleSetsMissing': '{done} of {total} cached; the rest are skipped when routing',
+      'kernel.ruleSetsDownload': 'Download rule sets',
+      'kernel.ruleSetsHint': 'sing-box 1.12 dropped the built-in geoip/geosite databases, so GEOIP/GEOSITE rules depend on these .srs files. Once cached locally the kernel never fetches anything at startup.',
 
       'profile.title': 'Configuration files',
-      'profile.dropHint': 'Drop a .yaml / .yml file here, or click to choose one',
+      'profile.dropHint': 'Drop a Clash YAML, a node URI list or a base64 subscription here, or click to choose one — all converted to sing-box locally',
       'profile.name': 'Profile name',
       'profile.import': 'Import',
       'profile.use': 'Use',
       'profile.using': 'In use',
       'profile.delete': 'Delete',
       'profile.deleteConfirm': 'Delete this configuration file?',
-      'profile.none': 'No configuration file yet. A subscription, a local file or pasted YAML all appear here.',
+      'profile.none': 'No configuration file yet. A subscription, a local file or pasted content all appear here.',
       'profile.summary': '{proxies} proxies · {groups} groups · {rules} rules',
       'profile.fromUrl': 'Import from a URL',
 
@@ -343,7 +285,7 @@ window.__ModuleLoader__.load({
       'sub.updateAll': 'Update all',
       'sub.remove': 'Remove',
       'sub.removeConfirm': 'Remove this subscription? Its downloaded configuration file stays.',
-      'sub.none': 'No subscription yet. Paste the Clash subscription link from your provider to begin.',
+      'sub.none': 'No subscription yet. Paste a subscription link on the Profiles page, or import any subscription file to begin.',
       'sub.updated': 'Updated {when}',
       'sub.never': 'Never updated',
       'sub.update': 'Update',
@@ -376,8 +318,8 @@ window.__ModuleLoader__.load({
       'dsh.enable': 'Route DSH through the proxy',
       'dsh.disable': 'Restore direct connection',
       'dsh.route': 'Exit',
-      'dsh.routeHint': 'This is the proxy address DSH outbound requests actually use, decided by whichever backend is running.',
-      'dsh.needBackend': 'Start the built-in kernel or attach to a running client first; there is no proxy port to route through yet.',
+      'dsh.routeHint': 'This is the proxy address DSH outbound requests actually use (the built-in sing-box kernel).',
+      'dsh.needBackend': 'Start the built-in sing-box kernel first; there is no proxy port to route through yet.',
       'dsh.probe': 'Test connectivity',
       'dsh.probing': 'Testing…',
       'dsh.probeOk': 'Reachable · {ms} ms · HTTP {status}',
@@ -405,8 +347,6 @@ window.__ModuleLoader__.load({
 
       'notify.saved': 'Saved',
       'notify.savedRestart': 'Saved; restart the kernel to apply',
-      'notify.connected': 'Attached',
-      'notify.disconnected': 'Disconnected',
       'notify.started': 'Kernel started',
       'notify.stopped': 'Kernel stopped',
       'notify.restarted': 'Kernel restarted',
@@ -418,8 +358,8 @@ window.__ModuleLoader__.load({
       'notify.imported': 'Imported',
       'notify.deleted': 'Deleted',
       'notify.updated': 'Updated',
-      'notify.closedConnections': 'Connections closed',
       'notify.downloaded': 'Kernel downloaded',
+      'notify.ruleSetsDownloaded': 'Rule sets downloaded',
       'notify.profileUsed': 'Profile switched',
       'profile.reloadFailed': 'The profile is saved, but the kernel could not load it: {error}',
       'notify.subAdded': 'Subscription added',
@@ -710,10 +650,18 @@ window.__ModuleLoader__.load({
       return value + ' ms'
     }
 
-    function delayClass(ms) {    /*
- * 延迟结果自带结论：什么都没测通时 mihomo 回 200 加一个空表，
- *    而控制器直接拒绝请求时，主机补上 `ok:false` 和原因。
- */
+    function delayClass(ms) {
+      const value = Number(ms) || 0
+      if (value <= 0) return 'bad'
+      if (value < 150) return 'ok'
+      if (value < 400) return 'mid'
+      return 'bad'
+    }
+
+    /*
+     * 延迟结果自带结论：什么都没测通时内核回 200 加一个空表，
+     * 而控制器直接拒绝请求时，主机补上 `ok:false` 和原因。
+     */
     function delayFailure(t, result) {
       if (!result) return t('node.testFailed', { reason: t('node.testNoAnswer') })
       if (result.ok === false) {
@@ -722,14 +670,6 @@ window.__ModuleLoader__.load({
       const count = result.delays && typeof result.delays === 'object' ? Object.keys(result.delays).length : 0
       if (count === 0) return t('node.testNoAnswer')
       return ''
-    }
-
-
-      const value = Number(ms) || 0
-      if (value <= 0) return 'bad'
-      if (value < 150) return 'ok'
-      if (value < 400) return 'mid'
-      return 'bad'
     }
 
     function fmtAge(stamp) {
@@ -847,9 +787,6 @@ window.__ModuleLoader__.load({
       if (kind === 'rules') {
         return h('svg', common, h('path', Object.assign({ d: 'M4 6h16M4 12h10M4 18h7M17 15l3 3-3 3M20 18h-5' }, stroke)))
       }
-      if (kind === 'attach') {
-        return h('svg', common, h('path', Object.assign({ d: 'M9 15l6-6M8 7l1-1a3 3 0 014 4l-1 1M16 17l-1 1a3 3 0 01-4-4l1-1' }, stroke)))
-      }
       if (kind === 'dsh') {
         return h('svg', common, h('path', Object.assign({ d: 'M5 12a7 7 0 0112-4.9M19 12a7 7 0 01-12 4.9M17 3v4h-4M7 21v-4h4' }, stroke)))
       }
@@ -934,12 +871,11 @@ window.__ModuleLoader__.load({
       { key: 'profiles', label: 'page.profiles', icon: 'profiles' },
       { key: 'subs', label: 'page.subs', icon: 'subs' },
       { key: 'logs', label: 'page.logs', icon: 'logs' },
-      { key: 'attach', label: 'page.attach', icon: 'attach' },
       { key: 'dsh', label: 'page.dsh', icon: 'dsh' },
       { key: 'settings', label: 'page.settings', icon: 'settings' },
     ]
 
-    function Rail({ t, page, onPick, kernelRunning, attachConnected }) {
+    function Rail({ t, page, onPick, kernelRunning }) {
       return h('nav', { className: 'dsp-rail' },
         SECTIONS.map((section) => h('button', {
           key: section.key,
@@ -948,7 +884,7 @@ window.__ModuleLoader__.load({
         },
           icon(section.icon),
           h('span', null, t(section.label)),
-          section.key === 'proxies' && (kernelRunning || attachConnected) ? h('span', { className: 'dot' }) : null,
+          section.key === 'proxies' && kernelRunning ? h('span', { className: 'dot' }) : null,
         )),
       )
     }
@@ -957,12 +893,11 @@ window.__ModuleLoader__.load({
 
     function OverviewPage({ t, state, active, groups, mode, traffic, goSection, run, busy, backToConversation }) {
       const kernel = state.kernel || {}
-      const attach = state.attach || {}
       const primary = primaryGroup(groups || [])
       const primaryNode = primary ? (primary.nodes || []).find((node) => node.name === primary.now) : null
-      const connected = active === 'kernel' ? kernel.running : attach.connected
+      const connected = kernel.running === true
       const confirm = useConfirm()
-      const configs = (active === 'kernel' ? kernel.configs : attach.configs) || {}
+      const configs = kernel.configs || {}
       const totalNodes = (groups || []).reduce((sum, group) => sum + (group.nodes || []).length, 0)
 
       // 预览一下用户真正用来出网的组，
@@ -973,12 +908,10 @@ window.__ModuleLoader__.load({
         h('div', { className: 'dsp-cards' },
           h(Card, {
             title: t('card.backend'),
-            value: active === 'kernel' ? t('backend.kernel') : t('backend.attach'),
+            value: t('backend.kernel'),
             note: connected
-              ? active === 'kernel'
-                ? (kernel.version ? 'mihomo ' + kernel.version + (kernel.pid ? ' · PID ' + kernel.pid : '') : t('status.running'))
-                : (attach.connection ? String(attach.connection.label || attach.connection.endpoint || '') : '')
-              : t('status.disconnected'),
+              ? (kernel.version ? (kernel.coreName || 'kernel') + ' ' + kernel.version + (kernel.pid ? ' · PID ' + kernel.pid : '') : t('status.running'))
+              : t('status.stopped'),
           }),
           h(Card, {
             title: t('card.mode'),
@@ -1007,9 +940,8 @@ window.__ModuleLoader__.load({
             connected ? h(StatusLine, { t, backend: active, running: true }) : null,
           ),
           h('div', { className: 'dsp-row', style: { marginTop: 10 } },
-            active === 'kernel'
-              ? (kernel.running
-                ? h(React.Fragment, null,
+            kernel.running
+              ? h(React.Fragment, null,
                     h('button', { className: 'dsp-btn', disabled: busy, onClick: () => void run(() => apiPost('kernel/restart'), t('notify.restarted')) }, t('quick.restart')),
                     h('button', {
                       className: 'dsp-btn danger',
@@ -1021,8 +953,7 @@ window.__ModuleLoader__.load({
                       },
                     }, confirm.armed ? t('kernel.stopConfirm') : t('quick.stop')),
                   )
-                : h('button', { className: 'dsp-btn primary', disabled: busy || kernel.starting, onClick: () => void run(() => apiPost('kernel/start'), t('notify.started')) }, t('quick.start')))
-              : h('button', { className: 'dsp-btn primary', disabled: busy, onClick: () => goSection('attach') }, t('quick.scan')),
+              : h('button', { className: 'dsp-btn primary', disabled: busy || kernel.starting, onClick: () => void run(() => apiPost('kernel/start'), t('notify.started')) }, t('quick.start')),
             h('button', { className: 'dsp-btn', onClick: () => goSection('proxies') }, t('page.proxies')),
             h('button', { className: 'dsp-btn', onClick: () => goSection('profiles') }, t('page.profiles')),
             h('button', { className: 'dsp-btn', onClick: () => goSection('subs') }, t('page.subs')),
@@ -1066,7 +997,7 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------- 代理 */
 
     function ProxiesPage({ t, state, active, groups, mode, run, busy }) {
-      const connected = active === 'kernel' ? (state.kernel && state.kernel.running) : (state.attach && state.attach.connected)
+      const connected = state.kernel && state.kernel.running === true
       const [filter, setFilter] = useState('')
       const [picked, setPicked] = useState('')
       const [testing, setTesting] = useState(false)
@@ -1097,7 +1028,7 @@ window.__ModuleLoader__.load({
       if (!connected) {
         return h('div', { className: 'dsp-panel' },
           h('h2', null, t('page.proxies')),
-          h('div', { className: 'dsp-empty' }, active === 'kernel' ? t('kernel.coreNone') : t('attach.none')),
+          h('div', { className: 'dsp-empty' }, t('kernel.coreNone')),
         )
       }
 
@@ -1205,7 +1136,7 @@ window.__ModuleLoader__.load({
           h('input', {
             ref: fileRef,
             type: 'file',
-            accept: '.yaml,.yml,text/yaml',
+            accept: '.yaml,.yml,.json,.txt,.conf,text/yaml,text/plain,application/json',
             style: { display: 'none' },
             onChange: (event) => void readFile(event.target.files ? event.target.files[0] : null),
           }),
@@ -1374,7 +1305,7 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------- 规则 */
 
     function RulesPage({ t, active, state }) {
-      const connected = active === 'kernel' ? (state.kernel && state.kernel.running) : (state.attach && state.attach.connected)
+      const connected = state.kernel && state.kernel.running === true
       const [filter, setFilter] = useState('')
       const [offset, setOffset] = useState(0)
       const [data, setData] = useState({ total: 0, rules: [] })
@@ -1401,7 +1332,7 @@ window.__ModuleLoader__.load({
       if (!connected) {
         return h('div', { className: 'dsp-panel' },
           h('h2', null, t('page.rules')),
-          h('div', { className: 'dsp-empty' }, active === 'kernel' ? t('kernel.coreNone') : t('attach.none')),
+          h('div', { className: 'dsp-empty' }, t('kernel.coreNone')),
         )
       }
 
@@ -1503,158 +1434,6 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /* ------------------------------------------------------------------- 客户端 */
-
-    function AttachPage({ t, attach, run, busy }) {
-      const [scan, setScan] = useState(null)
-      const [scanning, setScanning] = useState(false)
-      const [manual, setManual] = useState({ transport: 'http', host: '127.0.0.1', port: '9090', pipe: '', secret: '' })
-      const confirm = useConfirm()
-
-      const doScan = useCallback(async () => {
-        setScanning(true)
-        try {
-          setScan({
-            ...(await apiGet('attach/scan')),
-            // 不然 127.0.0.1 上的内置内核会看起来像一个
-            // 客户端，而这页恰恰是「接入」的意思，很让人困惑。
-            attachSecret: '',
-          })
-        } catch (error) {
-          setScan({ error: error.message })
-        } finally {
-          setScanning(false)
-        }
-      }, [])
-
-      useEffect(() => { void doScan() }, [doScan])
-
-      if (attach.connected && attach.connection) {
-        const connection = attach.connection
-        const configs = attach.configs || {}
-        return h('div', { className: 'dsp-panel' },
-          h('h2', null, t('attach.connectedTo'), h('span', { className: 'dsp-pill ok' }, t('status.connected'))),
-          h('div', { className: 'dsp-row' },
-            h('div', { className: 'dsp-field', style: { flex: 2 } },
-              h('label', null, t('attach.version')),
-              h('div', { className: 'dsp-plain' }, (connection.version || '—') + ' · ' + String(connection.label || connection.endpoint || '')),
-            ),
-            h('div', { className: 'dsp-field', style: { flex: 2 } },
-              h('label', null, t('attach.ports')),
-              h('div', { className: 'dsp-plain' },
-                t('attach.mixed') + ' ' + (configs.mixedPort || '—') + ' · ' +
-                t('attach.socks') + ' ' + (configs.socksPort || '—') + ' · ' +
-                t('attach.httpPort') + ' ' + (configs.httpPort || '—')),
-            ),
-          ),
-          h('div', { className: 'dsp-row', style: { marginTop: 12 } },
-            h('button', {
-              className: 'dsp-btn danger',
-              disabled: busy,
-              onClick: () => {
-                if (!confirm.armed) { confirm.arm(); return }
-                confirm.disarm()
-                void run(() => apiPost('attach/disconnect'), t('notify.disconnected'))
-              },
-            }, confirm.armed ? t('confirm.ok') : t('attach.disconnect')),
-            h('button', {
-              className: 'dsp-btn',
-              disabled: busy,
-              onClick: () => {
-                if (!window.confirm(t('attach.closeConnectionsConfirm'))) return
-                void run(() => apiPost('attach/close-connections'), t('notify.closedConnections'))
-              },
-            }, t('attach.closeConnections')),
-          ),
-          h('div', { className: 'dsp-hint' }, t('attach.hint')),
-        )
-      }
-
-      const candidates = (scan && scan.candidates) || []
-      const reachable = candidates.filter((candidate) => candidate.reachable)
-
-      return h(React.Fragment, null,
-        h('div', { className: 'dsp-panel' },
-          h('h2', null, t('attach.title')),
-          h('div', { className: 'dsp-row' },
-            h('button', { className: 'dsp-btn primary', disabled: scanning || busy, onClick: () => void doScan() },
-              scanning ? h('span', { className: 'dsp-spin' }) : null,
-              scanning ? t('attach.scanning') : (scan ? t('attach.scanAgain') : t('attach.scan'))),
-            reachable.length > 0 ? h('span', { className: 'dsp-pill ok' }, reachable.length + ' ✓') : null,
-          ),
-          h('div', { className: 'dsp-hint' }, t('attach.hint')),
-          scan && scan.error && h('div', { className: 'dsp-error' }, scan.error),
-          scan && !scan.error && candidates.length === 0 && h('div', { className: 'dsp-empty' }, t('attach.none')),
-          scan && !scan.error && candidates.length > 0 && reachable.length === 0 && h('div', { className: 'dsp-warn' }, t('attach.unreachable')),
-          candidates.length > 0 && h('div', { className: 'dsp-list' },
-            candidates.map((candidate) => h('div', { key: candidate.key, className: 'dsp-item' + (candidate.reachable ? ' on' : '') },
-              h('div', { className: 'grow' },
-                h('div', { className: 'nm' }, candidate.label || candidate.endpoint || candidate.key),
-                h('div', { className: 'det' },
-                  candidate.client ? candidate.client + ' · ' : '',
-                  candidate.version ? 'v' + candidate.version : '',
-                  candidate.transport === 'pipe' ? ' · ' + t('attach.pipeName') : ' · ' + candidate.host + ':' + candidate.port),
-              ),
-              candidate.reachable
-                ? h('button', {
-                    className: 'dsp-btn primary',
-                    disabled: busy,
-                    onClick: () => void run(() => apiPost('attach/connect', { key: candidate.key }), t('notify.connected')),
-                  }, t('attach.connect'))
-                : h('span', { className: 'dsp-pill' }, t('status.disconnected')),
-              !candidate.reachable && candidate.error ? h('div', { className: 'why' }, candidate.error) : null,
-            )),
-          ),
-        ),
-
-        h('div', { className: 'dsp-panel' },
-          h('h2', null, t('attach.manual')),
-          h('div', { className: 'dsp-row' },
-            h('div', { className: 'dsp-field' },
-              h('label', null, t('attach.transport')),
-              h('select', {
-                className: 'dsp-select',
-                value: manual.transport,
-                onChange: (event) => setManual({ ...manual, transport: event.target.value }),
-              },
-                h('option', { value: 'http' }, t('attach.http')),
-                h('option', { value: 'pipe' }, t('attach.pipeName')),
-              ),
-            ),
-            manual.transport === 'http'
-              ? h(React.Fragment, null,
-                  h('div', { className: 'dsp-field' },
-                    h('label', null, t('attach.host')),
-                    h('input', { className: 'dsp-input', value: manual.host, onChange: (event) => setManual({ ...manual, host: event.target.value }) }),
-                  ),
-                  h('div', { className: 'dsp-field' },
-                    h('label', null, t('attach.port')),
-                    h('input', { className: 'dsp-input', inputMode: 'numeric', value: manual.port, onChange: (event) => setManual({ ...manual, port: event.target.value }) }),
-                  ),
-                )
-              : h('div', { className: 'dsp-field', style: { flex: 3 } },
-                  h('label', null, t('attach.pipe')),
-                  h('input', { className: 'dsp-input', value: manual.pipe, placeholder: '\\\\.\\pipe\\…', onChange: (event) => setManual({ ...manual, pipe: event.target.value }) }),
-                ),
-            h('div', { className: 'dsp-field', style: { flex: 2 } },
-              h('label', null, t('attach.secret')),
-              h('input', { className: 'dsp-input', type: 'password', autoComplete: 'off', value: manual.secret, onChange: (event) => setManual({ ...manual, secret: event.target.value }) }),
-            ),
-            h('button', {
-              className: 'dsp-btn primary',
-              disabled: busy || (manual.transport === 'pipe' ? manual.pipe.trim() === '' : manual.port.trim() === ''),
-              onClick: () => {
-                const endpoint = manual.transport === 'pipe'
-                  ? { kind: 'pipe', pipe: manual.pipe }
-                  : { kind: 'http', host: manual.host, port: Number(manual.port) }
-                void run(() => apiPost('attach/connect', { endpoint, secret: manual.secret }), t('notify.connected'))
-              },
-            }, t('attach.manualConnect')),
-          ),
-        ),
-      )
-    }
-
     /* ------------------------------------------------------------------- DSH */
 
     /**
@@ -1664,10 +1443,9 @@ window.__ModuleLoader__.load({
     function DshPage({ t, state, run, busy }) {
       const dsh = state.dsh || {}
       const kernel = state.kernel || {}
-      const attach = state.attach || {}
       const probe = dsh.lastProbe || null
       const browser = dsh.browser || { wanted: true, supported: false, applied: false, error: '' }
-      const backendReady = kernel.running === true || attach.connected === true
+      const backendReady = kernel.running === true
       const [probing, setProbing] = useState(false)
 
       const probeLine = (() => {
@@ -1766,6 +1544,7 @@ window.__ModuleLoader__.load({
       const [tune, setTune] = useState({ mixedPort: '', controllerPort: '', logLevel: 'info', delayTestUrl: '' })
       const [ready, setReady] = useState(false)
       const [downloading, setDownloading] = useState(false)
+      const [ruleSetBusy, setRuleSetBusy] = useState(false)
 
       useEffect(() => {
         if (ready) return
@@ -1780,7 +1559,11 @@ window.__ModuleLoader__.load({
       }, [ready, kernelSettings, settings])
 
       const core = kernel.core
-      const geo = kernel.geo || { present: [], missing: [] }
+      // 规则集取代了 mihomo 的 GeoIP 数据库：sing-box 1.12 起
+      // geoip/geosite 字段被移除，只能靠 .srs 文件。
+      const ruleSets = Array.isArray(kernel.ruleSets) ? kernel.ruleSets : []
+      const missingRuleSets = ruleSets.filter((item) => !item.present)
+      const presentRuleSets = ruleSets.filter((item) => item.present)
 
       return h(React.Fragment, null,
         h('div', { className: 'dsp-panel' },
@@ -1844,13 +1627,27 @@ window.__ModuleLoader__.load({
               },
             }, downloading ? h('span', { className: 'dsp-spin dark' }) : null, downloading ? t('kernel.downloading') : t('kernel.download')),
           ),
-          h('div', { className: 'dsp-row', style: { marginTop: 10 } },
-            h('span', { className: 'dsp-pill' + (geo.missing && geo.missing.length === 0 ? ' ok' : '') }, t('kernel.geo')),
-            h('span', { className: 'dsp-hint', style: { marginTop: 0 } },
-              geo.missing && geo.missing.length > 0
-                ? t('kernel.geoMissing', { list: geo.missing.join(', ') })
-                : t('kernel.geoReady') + ' · ' + (geo.present || []).length),
+          h('div', { className: 'dsp-row', style: { marginTop: 10, justifyContent: 'space-between' } },
+            h('div', { className: 'grow', style: { minWidth: 0 } },
+              h('span', { className: 'dsp-pill' + (missingRuleSets.length === 0 ? ' ok' : '') }, t('kernel.ruleSets')),
+              h('span', { className: 'dsp-hint', style: { marginTop: 0, marginLeft: 8 } },
+                missingRuleSets.length > 0
+                  ? t('kernel.ruleSetsMissing', { done: String(presentRuleSets.length), total: String(ruleSets.length) })
+                  : t('kernel.ruleSetsReady') + ' · ' + presentRuleSets.length),
+            ),
+            h('button', {
+              className: 'dsp-btn',
+              disabled: busy || ruleSetBusy,
+              onClick: () => {
+                setRuleSetBusy(true)
+                void run(() => apiPost('kernel/download-rulesets', {}), t('notify.ruleSetsDownloaded')).finally(() => setRuleSetBusy(false))
+              },
+            }, ruleSetBusy ? h('span', { className: 'dsp-spin dark' }) : null, ruleSetBusy ? t('kernel.downloading') : t('kernel.ruleSetsDownload')),
           ),
+          h('div', { className: 'dsp-hint' }, t('kernel.ruleSetsHint')),
+          missingRuleSets.length > 0
+            ? h('div', { className: 'dsp-hint', style: { marginTop: 4 } }, missingRuleSets.slice(0, 12).map((item) => item.tag).join(', ') + (missingRuleSets.length > 12 ? ' …' : ''))
+            : null,
         ),
 
         h('div', { className: 'dsp-panel' },
@@ -1910,40 +1707,14 @@ window.__ModuleLoader__.load({
         )
       }
 
-      const attach = state.attach || {}
       const kernel = state.kernel || {}
       // `active` 来自主机：它是实际活着的那个后端，
       // 没有就退回配置的那个，所以两个后端永远不会混在一起。
-      const active = state.active === 'kernel' ? 'kernel' : 'attach'
-      const attached = active === 'kernel' ? kernel.groups || [] : attach.groups || []
-      const mode = active === 'kernel' ? kernel.mode : attach.mode
-      const traffic = active === 'kernel' ? kernel.traffic : attach.traffic
-      const connected = active === 'kernel' ? kernel.running === true : attach.connected === true
-
-      const backendSwitch = h('div', { className: 'dsp-seg', role: 'group' },
-        [['attach', t('backend.attach')], ['kernel', t('backend.kernel')]].map(([key, label]) => h('button', {
-          key,
-          className: active === key ? 'on' : '',
-          disabled: busy,
-          onClick: () => {
-            if (active === key) return
-            // 选中一个后端同时会把它带起来，这样点击一定会改变
-            // 控制台展示的东西，而不是默默什么都没做。
-            if (key === 'kernel') {
-              void run(async () => {
-                if (kernel.running !== true) await apiPost('kernel/start', {})
-                await apiPost('backend', { backend: 'kernel' })
-              }, null)
-              return
-            }
-            if (attach.connected !== true) {
-              setPage('attach')
-              return
-            }
-            void run(() => apiPost('backend', { backend: 'attach' }), null)
-          },
-        }, label)),
-      )
+      const active = 'kernel'
+      const attached = kernel.groups || []
+      const mode = kernel.mode
+      const traffic = kernel.traffic
+      const connected = kernel.running === true
 
       return h('div', { className: 'dsp-root' },
         h('div', { className: 'dsp-head' },
@@ -1952,7 +1723,6 @@ window.__ModuleLoader__.load({
             h('p', { className: 'sub' }, t('nav.subtitle')),
           ),
           h('div', { className: 'side' },
-            backendSwitch,
             h(StatusLine, { t, backend: active, running: connected }),
             state.dsh && state.dsh.enabled ? h('span', { className: 'dsp-pill ok' }, t('dsh.on')) : null,
             h('button', { className: 'dsp-back', onClick: backToConversation }, '←', t('nav.back')),
@@ -1964,7 +1734,6 @@ window.__ModuleLoader__.load({
             page,
             onPick: setPage,
             kernelRunning: kernel.running === true,
-            attachConnected: attach.connected === true,
           }),
           h('div', { className: 'dsp-main' },
             h('div', { className: 'dsp-page', key: page },
@@ -1978,17 +1747,9 @@ window.__ModuleLoader__.load({
               page === 'profiles' && h(ProfilesPage, { t, state, run, busy }),
               page === 'subs' && h(SubsPage, { t, state, run, busy }),
               page === 'logs' && h(LogsPage, { t, kernel }),
-              page === 'attach' && h(AttachPage, { t, attach, run, busy }),
               page === 'dsh' && h(DshPage, { t, state, run, busy }),
               page === 'settings' && h(SettingsPage, { t, state, run, busy }),
               kernel.error && page !== 'settings' ? h('div', { className: 'dsp-error' }, kernel.error) : null,
-              // 接入后端会在后台一直探测它上次的端点。
-              // 当内置内核才是正在承载流量的那个时，
-              // 那个失败不是本页的问题：到处显示它
-              // 会在一个完全健康的配置上糊一条红条。
-              attach.error && (active === 'attach' || page === 'attach')
-                ? h('div', { className: 'dsp-error' }, attach.error)
-                : null,
             ),
           ),
         ),

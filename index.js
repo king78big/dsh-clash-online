@@ -2,11 +2,10 @@
  * dsh-proxy —— 主机侧。
  *
  * 这个插件只为一件事存在：当直连网络不通时，让 DeepSeek Harness 依然连得上。
- * 它用两条路达到这个目的，再把 harness 接到当下活着的那一条上：
- *
- *   1. 接入用户已经在跑的 Clash 系客户端（只读），
- *   2. 由插件自己拉起一个私有的 Mihomo 内核，
- *   3. 把 harness 自己的出站请求送进选中的代理。
+ * 它只有一条路：由插件自己拉起一个私有的 sing-box 内核 —— 任意订阅格式
+ * （Clash YAML、节点 URI 列表、base64 打包）都在本机转成 sing-box；
+ * Clash 不再作为内核使用，只作为一种订阅格式被读取，
+ * 然后把 harness 自己的出站请求送进这个代理。
  *
  * 主机侧掌管所有进程、文件和套接字。浏览器侧只负责渲染面板，并通过
  * `/dsh-proxy/api` 下的同源路由与这一侧通信 —— 这条前缀 harness 的 web
@@ -167,22 +166,6 @@ async function handleApi(request, response, facade) {
         if (!mutating) return sendJson(response, 405, { error: 'use POST' })
         return sendJson(response, 200, await facade.setBackend(input))
 
-      case 'attach/scan':
-        return sendJson(response, 200, await facade.attachScan())
-      case 'attach/connect':
-        if (!mutating) return sendJson(response, 405, { error: 'use POST' })
-        return sendJson(response, 200, await facade.attachConnect(input))
-      case 'attach/disconnect':
-        if (!mutating) return sendJson(response, 405, { error: 'use POST' })
-        return sendJson(response, 200, await facade.attachDisconnect())
-      case 'attach/close-connections':
-        if (!mutating) return sendJson(response, 405, { error: 'use POST' })
-        return sendJson(response, 200, await facade.attach.closeAllConnections())
-      case 'attach/connections':
-        return sendJson(response, 200, await facade.attach.connections(input))
-      case 'attach/providers':
-        return sendJson(response, 200, await facade.attach.providers())
-
       case 'proxies':
         return sendJson(response, 200, await facade.proxies(input))
       case 'rules':
@@ -230,11 +213,18 @@ async function handleApi(request, response, facade) {
       case 'kernel/download-core':
         if (!mutating) return sendJson(response, 405, { error: 'use POST' })
         return sendJson(response, 200, await facade.kernel.downloadCore(input))
+      case 'kernel/rulesets':
+        return sendJson(response, 200, { ruleSets: facade.kernel.ruleSetStatus() })
+      case 'kernel/download-rulesets':
+        if (!mutating) return sendJson(response, 405, { error: 'use POST' })
+        return sendJson(response, 200, await facade.kernel.downloadRuleSets(input))
+      case 'kernel/rules':
+        return sendJson(response, 200, await facade.kernel.rules(input))
       case 'kernel/logs':
-        return sendJson(response, 200, facade.logs(input))
+        return sendJson(response, 200, await facade.logs(input))
       case 'kernel/clear-logs':
         if (!mutating) return sendJson(response, 405, { error: 'use POST' })
-        return sendJson(response, 200, facade.clearLogs())
+        return sendJson(response, 200, await facade.clearLogs())
       case 'kernel/status':
         return sendJson(response, 200, await facade.kernel.status())
 

@@ -20,8 +20,8 @@ DSH 的所有出站流量分两条完全独立的通道。插件的价值就是�
 │   └─ fetch('/dsh-proxy/api/...') 同源 JSON RPC                            │
 │                                    │ webServer prefix 路由                │
 │ 主机半 index.js → facade ──────────┴──────────────                        │
-│   ├─ AttachBackend ── ClashApi(HTTP / 命名管道) ─► 用户已开的客户端        │
-│   ├─ KernelBackend ── spawn mihomo ── ClashApi(127.0.0.1:9090)            │
+│   ├─ KernelBackend ── spawn sing-box ── ClashApi(127.0.0.1:9090)          │
+│   ├─ convert / node-uri ── 任意订阅格式 → sing-box JSON（本机）           │
 │   ├─ DshRoute      ── undici dispatcher 热切换                            │
 │   ├─ SystemProxy   ── WinINET 注册表 blob + InternetSetOption             │
 │   └─ Store         ── JSON 持久化 (settings.json / secrets.json 0600)     │
@@ -39,37 +39,53 @@ DSH 的所有出站流量分两条完全独立的通道。插件的价值就是�
 目录 `${DSH_HOME || ~/.dsh}/dsh-proxy/`：
 
 - `settings.json` — 非敏感配置（backend、端口、proxyMode、dsh.enabled、dsh.browser、delayTestUrl）
-- `secrets.json`（0600）— attach secret、kernel secret
+- `secrets.json`（0600）— kernel secret
 - `runtime.json` — 内核恢复标记
 - `system-proxy.json` — 接管浏览器前用户自己的 Windows 代理快照
-- `profiles/` — 导入的 YAML
-- `core/` — mihomo 内核二进制
-- `kernel/` — 内核实际加载的 config.yaml + geo 数据库
+- `profiles/` — 导入的订阅原文（Clash YAML 存 `.yaml`，节点列表存 `.txt`）
+- `providers/` — 抓回来的 `proxy-providers` 原文，抓取失败时从这里回退
+- `core/` — sing-box 内核二进制
+- `kernel/` — 内核实际加载的 config.json + rule-set 文件
 - `logs/kernel.log`
 
 秘密永不进 `settings.json`；`view()` 只返回脱敏视图。
 
-## 模式一：接入现有客户端
+## 内置内核
 
-- `discovery.js` 并行探测：监听端口（`Get-NetTCPConnection` / netstat）、进程表、命名管道（`\\.\pipe\` 匹配 mihomo/clash/verge/flclash/party）、各客户端配置里的 `external-controller` 与 `secret`。
-- `ClashApi` 三种传输：`http`、`https`、`pipe`（手写 HTTP-over-named-pipe，`net.connect` + 自解 chunk）。
-- 只读获取信息；切节点 `PUT /proxies/:name`、切模式 `PATCH /configs`；`/traffic` 是 SSE，故速率由 `/connections` 累计值差分算。
-
-## 模式二：内置内核
-
-- 检测 `CORE_NAMES`（mihomo / clash-meta / clash / verge-mihomo），支持 `download-core` 从 GitHub 拉官方二进制。
-- `spawn(core, ['-d', <dir>, '-f', configPath])`；`buildConfig` 用 `clash-config.js` 对用户 YAML 做顶层键外科手术：覆盖 `mixed-port`、`mode`、`log-level`、`external-controller`、`secret`、`allow-lan:false`、`bind-address:127.0.0.1`，并把 `port`/`socks-port`/`redir-port`/`tproxy-port` 置空以避免与用户已有客户端抢端口。
+- 只有 sing-box。检测 `CORE_NAMES`（`sing-box.exe` / `sing-box`），支持 `download-core` 从 GitHub 拉官方 release zip 并**自己解压**（`lib/unzip.js` 读中央目录 + `inflateRawSync`，不引第三方包），取出可执行文件后把 `corePath` 直接指过去。
+- `spawn(core, ['run', '-c', configPath])`。配置不再是对用户 YAML 做「顶层键外科手术」，而是**整份重新渲染**：`convert.js` 把任意订阅格式归一化成中间表示（节点 / 组 / 规则），`singbox-config.js` 再输出 sing-box 的 JSON。
 - 就绪轮询 `/version`（15s）；`recover()` 据 `runtime.json` 自动恢复。
+
+### 订阅格式全部在本机转换
+
+| 进来的形态 | 判据 | 处理 |
+| --- | --- | --- |
+| Clash YAML | 顶层有 `proxies:` / `proxy-providers:` / `proxy-groups:` | `clash-parse.js` 拆出三块，节点走 `clashProxyToNode` |
+| 节点 URI 列表 | 含 `vmess://` `vless://` `ss://` 等 | `parseNodeUri` 逐个解析 |
+| base64 打包 | 整段不含 `://` 但解出来有 | 解开后递归走上一行 |
+
+**没有任何云端订阅转换服务参与**：节点密码与 UUID 不因为「转一下格式」而离开这台机器。唯一的外发请求是抓订阅本身和它自带的 provider —— 那是用户本来就在连的服务器。
+
+### proxy-providers 必须自己抓
+
+sing-box 没有 provider 概念。带 `proxy-providers` 的订阅自身往往零节点，不抓下来直接转就是空配置。`KernelBackend.#resolveProviders()`：
+
+1. `providerRequests(text)` 拿到要抓的 URL 与 UA；
+2. 逐个 `fetch`，20 秒超时，成功则解析并把**原文**缓存到 `providers/<name>.txt`；
+3. 失败则退回缓存重新解析 —— 缓存存原文而非解析结果，解析器升级后旧缓存自动用新逻辑读；
+4. 缓存也读不出才记一条 warn 跳过。
+
+所以断网时内核仍能用上一次的节点起来，而不是零节点。provider 抓回来的内容两种形态都支持（Clash YAML 与节点 URI 列表），且**直接归一化成节点对象**，不绕道 Clash 字典 —— 绕那一圈会让 URI 里的特有字段在中转时丢掉。
 
 ### 切配置必须真正重新加载
 
-`selectProfile()` 早期只写 settings 就返回，内核完全不知道 —— 面板显示「使用中」，节点列表却还是旧配置的。mihomo 只有收到 `PUT /configs?force=true {path}` 才会换配置，所以：
+`selectProfile()` 早期只写 settings 就返回，内核完全不知道 —— 面板显示「使用中」，节点列表却还是旧配置的。sing-box 内核只有收到 `PUT /configs?force=true {path}` 才会换配置（它沿用同一套 clash_api），所以：
 
 ```js
 // kernel.js
 async #applyProfile() {
-  if (!this.running) return { applied: false, error: '' }
-  const configPath = this.writeConfig()
+  const configPath = await this.writeConfig()   // 先渲染，内核没跑也算渲染成功
+  if (!this.running) return { applied: false, error: '', rendered: true }
   await this.api().reload(configPath)   // 空 path 会让内核回退到启动文件，等于没换
   this.groups = []                      // 丢弃缓存，强制重新拉分组
   return { applied: true, error: '' }
@@ -122,19 +138,19 @@ flags 位：`0x1` 启用代理、`0x2` 绕过本地、`0x4` PAC、`0x8` 自动�
 
 ## 状态同步
 
-- 单一 `Facade` 持有 attach / kernel 两个后端 + `DshRoute`，`state()` 聚合；`active()` 按 `settings.backend` 偏好 + 运行态回退。
+- 单一 `Facade` 持有 kernel 一个后端 + `DshRoute`，`state()` 聚合。原来的「接入已有 Clash 客户端」后端与 `discovery.js` 已移除；`state.attach` 只保留恒为 `connected:false` 的兼容占位。
 - 变更后 `#refresh()` → `dsh.reconcile()`：后端端口变了就重新指向，端口没变但 Windows 代理被别的软件抢走就重新抢占。
 
 ## 内核启动的端口竞态（v1.0.2）
 
-mihomo 的监听器是在 `Initial configuration` 阶段绑定的。如果那一刻 7890 或 9090 还被别的进程占着，它不会退出 —— 只在日志里写两行
+内核的监听器是在 `Initial configuration` 阶段绑定的。如果那一刻 7890 或 9090 还被别的进程占着，它不一定退出 —— 内核只在日志里写两行就继续活着（下列日志为历史 Clash 系样例）：
 
 ```
 level=error msg="Start Mixed(http+socks) server error: listen tcp 127.0.0.1:7890: bind: Only one usage of each socket address ..."
 level=error msg="External controller listen error: listen tcp 127.0.0.1:9090: bind: ..."
 ```
 
-然后继续活着。`running` 仍是 true，UI 显示运行中，但两个端口都没有监听器，代理等于全断。历史上出现过 3 次，都发生在「旧内核刚被杀、端口还没交还」的窗口里：`stop()` 原来 `SIGKILL` 之后立刻返回，`restart()` 只固定等 400ms。
+sing-box 的报错文案不同（`start inbound: listen tcp ...: bind: ...`），但行为一样：进程活着，`running` 仍是 true，UI 显示运行中，两个端口都没有监听器，代理等于全断。历史上出现过 3 次，都发生在「旧内核刚被杀、端口还没交还」的窗口里：`stop()` 原来 `SIGKILL` 之后立刻返回，`restart()` 只固定等 400ms。
 
 现在两侧都加了端口闸门：
 
@@ -143,7 +159,7 @@ level=error msg="External controller listen error: listen tcp 127.0.0.1:9090: bi
 | `start()` | spawn 之前 `waitPortsFree([mixedPort, controllerPort], 8000)`；抢不到就逐个确认哪些忙，`stop()` 清场，抛中文错误点名端口 |
 | `stop()` | `SIGKILL` 后每 100ms 轮询 `child.exitCode`（硬上限 3s），Promise 结算后再 `waitPortsFree(..., 5000)` |
 
-探测用 `node:net` 的 `createServer().listen({ port, host: '127.0.0.1', exclusive: true })` —— 能绑上就是空闲，`EADDRINUSE` 就是被占。不复用 mihomo 自己的检查，因为那要求内核已经在跑。
+探测用 `node:net` 的 `createServer().listen({ port, host: '127.0.0.1', exclusive: true })` —— 能绑上就是空闲，`EADDRINUSE` 就是被占。不复用内核自己的检查，因为那要求内核已经在跑。
 
 代价：正常重启多花不到 100ms（端口本来就是空的，第一次探测就过）。端口被真占时等满 8 秒再报错 —— 这个等待是故意的，因为上一代内核退出后端口通常 1 秒内就释放。
 ## 内核重启后的路由恢复（v1.0.3）
@@ -177,7 +193,7 @@ dsh: fatal load failure: TypeError: Cannot read properties of undefined (reading
 
 ```js
 async dispose() {
-  for (const step of [this.dsh, this.kernel, this.attach]) {
+  for (const step of [this.dsh, this.kernel]) {
     try { await step.dispose() } catch { /* 一个后端关不掉不能中断其余 teardown */ }
   }
   try { this.events.clear() } catch {}

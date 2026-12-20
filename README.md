@@ -1,6 +1,8 @@
 # dsh-clash-online
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai/dsh) 用的 Clash / Mihomo 代理控制台：既能接管你已经在跑的 Clash 系客户端，也能让插件自己拉一个 mihomo 内核起来 —— 然后把 **DSH 的两条网络通道**都送进代理。
+给 [DeepSeek Harness](https://github.com/deepseek-ai/dsh) 用的 sing-box 代理控制台：插件自己拉起并管理一个私有的 sing-box 内核 —— 然后把 **DSH 的两条网络通道**都送进代理。
+
+**任何格式的订阅都能直接导入。** Clash YAML、节点 URI 列表、base64 打包，进来自动转成 sing-box 的 JSON；转换全在本机完成，节点密码与 UUID 不出这台机器。Clash 只作为一种**订阅格式**被读取，内核只有 sing-box 一个；原来的「接入已有 Clash 客户端」后端已经移除。
 
 > English: [README.en.md](README.en.md)
 
@@ -17,13 +19,14 @@ DeepSeek Harness 访问网络走的是两条**完全独立**的通道，只接�
 
 ## 功能
 
-- **两种后端。** *接入* 一个已经在跑的 Clash / Clash Verge / FlClash / mihomo / party（走 HTTP、HTTPS 或命名管道控制器），或者 *内置内核* —— 插件自己拉一个 mihomo，用你指定的配置跑起来。
+- **单一后端：内置内核。** 插件自己拉一个 sing-box，用你指定的配置跑起来。原来的「接入已有 Clash 系客户端」（HTTP / HTTPS / 命名管道控制器）后端已移除。
+- **订阅转换。** Clash YAML、节点 URI 列表、base64 打包，全部在本机转成 sing-box JSON。不需要任何云端订阅转换服务，节点密码与 UUID 不会因为「转一下格式」而离开这台机器。
 - **Node 侧接管。** 不重启 DSH 就能把 harness 切到代理上，关闭时还原原来的 dispatcher；回环地址始终直连，不会把 DSH 自己的本地服务绕进代理。
 - **内置浏览器接管。** 写 WinINET 的 `DefaultConnectionSettings` 二进制块（Chromium 真正读的是它，不是顶层 `ProxyServer`），写之前先把你的原配置完整快照下来。
-- **订阅。** 导入 Clash 订阅链接，单个刷新或全部更新；**刷新永远不会偷偷改掉你选中的配置**。
-- **配置文件。** 三种导入方式：选文件、填链接、直接粘贴 YAML；切换配置会真的让内核重新加载，而不只是把界面上的字换掉。
+- **订阅。** 导入订阅链接，单个刷新或全部更新；**刷新永远不会偷偷改掉你选中的配置**。带 `proxy-providers` 的订阅会先抓下来再并进配置 —— sing-box 没有 provider 概念，不抓就是空配置；抓失败退回上次的缓存，断网也能用旧节点起来。
+- **配置文件。** 三种导入方式：选文件、填链接、直接粘贴；切换配置会真的让内核重新加载，而不只是把界面上的字换掉。
 - **代理与策略组。** 浏览策略组、切换节点、切规则 / 全局 / 直连模式、测延迟。
-- **实时状态。** 流量、活动连接、内核日志、接入诊断。
+- **实时状态。** 流量、活动连接、内核日志。
 - **干净卸载。** 禁用插件会还原你的 Windows 代理和 DSH 的 dispatcher，不留残留、不会崩溃（见下面的 [dispose 崩溃](#dispose-崩溃v101-修好) —— 这是踩过坑之后才做到的）。
 
 ## 安装
@@ -55,15 +58,13 @@ dsh plugin --profile web add link:/绝对路径/dsh-clash-online
 ## 使用
 
 1. 侧边栏点 **代理**。
-2. 选后端：
-   - **现有客户端** —— 面板会自动探测监听端口、进程表、命名管道，以及各客户端自己配置里的 `external-controller` / `secret`，然后把找到的列出来。
-   - **内置内核** —— 先导入配置（订阅 / 文件 / 粘贴 YAML），再启动。本机没有内核就点「下载内核」，会从 GitHub 拉官方 mihomo 二进制。
+2. 导入配置（订阅 / 文件 / 粘贴），然后启动内置 sing-box 内核。本机没有内核就点「下载内核」，会从 GitHub 拉官方 sing-box 二进制（自动从 zip 里取出可执行文件）。
 3. 打开 **DSH 接管**，让 harness 本身走代理。
 4. 打开 **内置浏览器**，让右侧栏浏览器也走代理。这一步写的是**全局** Windows 代理，所以期间其他跟随系统代理的程序也会走；面板会显示原配置的快照，并单独给一个 **还原系统代理** 按钮。
 
 ## 实现说明
 
-完整的技术细节在 [docs/DETAIL.md](docs/DETAIL.md)，包括 WinINET blob 的字节格式、**三种对 Chromium 无效的做法**，以及为什么切配置必须发 `PUT /configs?force=true`。
+完整的技术细节在 [docs/DETAIL.md](docs/DETAIL.md)，包括 WinINET blob 的字节格式、**三种对 Chromium 无效的做法**，以及订阅转换与 rule-set 的处理方式。
 
 简版：
 
@@ -72,14 +73,22 @@ client.js（浏览器半）──fetch /dsh-proxy/api──► index.js（主机
                                                     │
                               ┌─────────────────────┼─────────────────────┐
                               │                     │                     │
-                        AttachBackend         KernelBackend          DshRoute
-                     （你已有的 Clash 客户端）（插件拉起的 mihomo）（undici dispatcher）
-                                                                          │
-                                                                    SystemProxy
-                                                               （WinINET，管 Chromium）
+                        KernelBackend          DshRoute             SystemProxy
+                     （插件拉起的 sing-box）（undici dispatcher）（WinINET，管 Chromium）
 ```
 
 ## 已修的坑
+
+### v2.0.0 —— 单一内核换成 sing-box，面板 API 全部接通
+
+2.0 是一次内核替换：移除「接入已有 Clash 客户端」后端与 Mihomo，改为插件自己拉起 sing-box；订阅（Clash YAML / 节点 URI / base64）在本机转换后交给 sing-box 运行。随之修掉了切到 sing-box 后面板断掉的一整组问题：
+
+- `proxies` / `connections` / `providers` 三个接口在内核后端里缺失（面板的节点页、连接页直接报 400）。已补齐并统一返回结构：节点带 `region`（按节点名识别地区）、组带 `selectable`。
+- 只有 Selector 类型可以在面板里切换节点；`Fallback` / `URLTest` 组调 sing-box 的 selector 接口会被回 404 / 400，因此标为不可选、不在面板里暴露切换。
+- `rules` 原来返回整份 profile 模型，现在分页返回 `{total, offset, rules}`（含 `index / type / payload / proxy / hits`），支持子串过滤。
+- `delay` 重写：可测单节点或整组，返回 `{ok, delay|delays, error}`，超时和探测 URL 可调。
+- 内核日志读取支持从文件尾部读并剥掉 ANSI 转义序列；`kernel/logs`、`kernel/clear-logs` 路由补上缺失的 `await`（此前返回空对象 `{}`）。
+- 切模式改用 sing-box 的 `PUT /configs` 对应接口（`setMode`），不再调用不存在的 `patchConfigs`。
 
 ### v1.0.3 —— 内核重启后没有回到接管状态
 
